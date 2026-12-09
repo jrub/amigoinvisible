@@ -1,0 +1,5 @@
+.DS_Store
+node_modules/
+*.log
+# Organizer exports contain names, wishes and pairs: never commit them
+amigo-invisible-*.json
