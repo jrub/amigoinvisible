@@ -187,10 +187,10 @@ function reviewScreen(state) {
     el('dl', { class: 'summary' },
       el('dt', {}, copy.create.groupName), el('dd', {}, state.groupName.trim()),
       el('dt', {}, copy.review.organizer), el('dd', {}, state.yourName.trim()),
-      el('dt', {}, copy.review.people), el('dd', {}, el('ul', {}, people.map((name) => el('li', {}, name)))),
-      el('dt', {}, copy.review.couples),
+      el('dt', {}, copy.review.people(people.length)), el('dd', {}, copy.review.names(people)),
+      el('dt', {}, copy.create.couples),
       el('dd', {}, state.couples.length
-        ? el('ul', {}, state.couples.map((pair) => el('li', {}, pair.join(' – '))))
+        ? el('ul', { class: 'pairs fixed' }, state.couples.map((pair) => el('li', {}, pair.join(' – '))))
         : copy.review.noCouples)),
     alert.node,
     el('div', { class: 'stack' }, create, button(copy.review.fix, () => history.back(), { variant: 'secondary' })),

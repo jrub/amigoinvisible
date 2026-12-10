@@ -316,6 +316,11 @@ fieldset {
   border-radius: 1.4rem;
 }
 
+/* On the review screen pairs have no remove button. */
+.pairs.fixed li {
+  padding: 0.3rem 0.9rem;
+}
+
 .pairs button {
   min-width: 2.8rem;
   min-height: 2.6rem;

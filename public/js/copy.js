@@ -114,8 +114,8 @@ export const copy = {
   review: {
     title: 'Revisa el grupo',
     organizer: 'Organiza',
-    people: 'Participantes',
-    couples: 'Parejas',
+    people: (count) => `${count} participantes`,
+    names: (names) => `${list(names)}.`,
     noCouples: 'Ninguna',
     create: 'Crear el grupo',
     creating: 'Creando…',
