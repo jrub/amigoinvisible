@@ -111,6 +111,10 @@ export function wishList(wishes, author) {
     wishes.map((wish) => el('li', {}, richText(wish, (url) => confirmLink(url, author)))));
 }
 
+// Same as the page shows before the code starts (index.html).
+export const loadingScreen = () =>
+  el('div', { class: 'loading', role: 'status' }, el('span', { class: 'spinner' }), el('p', {}, copy.loading));
+
 export function infoScreen(texts, ...actions) {
   return [title(texts.title), el('p', {}, texts.body), ...actions];
 }

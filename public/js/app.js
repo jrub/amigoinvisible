@@ -6,7 +6,7 @@
 
 import { copy } from './copy.js';
 import { SECRET_PATTERN } from './crypto.js';
-import { start, button, infoScreen } from './ui.js';
+import { start, button, infoScreen, loadingScreen } from './ui.js';
 import { openGroup } from './participant.js';
 import { openCreate, ORGANIZE } from './organizer.js';
 
@@ -18,6 +18,7 @@ async function route() {
         button(copy.noLink.create, () => { location.hash = 'crear'; }, { variant: 'quiet' })));
     }
     if (fragment === 'crear') return openCreate();
+    start(loadingScreen); // a group takes a request to load
     if (SECRET_PATTERN.test(fragment)) return await openGroup(fragment);
     const [secret, page, ...rest] = fragment.split('/');
     if (SECRET_PATTERN.test(secret) && page === ORGANIZE && rest.length === 0) {
