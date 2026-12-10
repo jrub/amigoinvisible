@@ -38,3 +38,7 @@ BASE_URL=https://deploy-preview-1--your-site.netlify.app CREATE_KEY=the-preview-
 4. **Create a group** at `https://<your subdomain>/#crear` and share the link it gives you.
 
 Checking, listing and deleting stored data: [docs/SECURITY.md](docs/SECURITY.md#checking-and-deleting-data).
+
+## License
+
+Copyright © 2026 Javi Rubio. Released under the [GNU Affero General Public License v3.0](LICENSE) or later.
