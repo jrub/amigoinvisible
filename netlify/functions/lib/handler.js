@@ -234,12 +234,39 @@ export function createApi({ store, siteKey, random }) {
     return json(204, null);
   }
 
+  // Organizer view: who is missing and everyone's wishes. Never the draw.
+  async function readAsOrganizer(request, id) {
+    const settings = await loadGroup(request, id);
+    await requireSiteKey(request, siteKey);
+    const claimed = await claimedPeople(id);
+    const answers = await loadAnswers(id, settings);
+    return json(200, {
+      people: settings.people.map((name, person) => ({
+        name,
+        joined: claimed.has(person),
+        answered: Boolean(answers[person]),
+        wishes: answers[person]?.wishes ?? null,
+      })),
+    });
+  }
+
+  // Frees a name whose phone no longer recognizes its owner.
+  async function unlock(request, id) {
+    const settings = await loadGroup(request, id);
+    await requireSiteKey(request, siteKey);
+    const person = personIndex((await readBody(request)).person, settings);
+    await store.delete(keys.claim(id, person));
+    return json(204, null);
+  }
+
   const routes = [
     ['POST', /^\/api\/site-key$/, checkSiteKey],
     ['POST', /^\/api\/groups$/, createGroup],
     ['GET', /^\/api\/groups\/([A-Za-z0-9_-]{22})$/, readGroup],
     ['POST', /^\/api\/groups\/([A-Za-z0-9_-]{22})\/claim$/, claimName],
     ['PUT', /^\/api\/groups\/([A-Za-z0-9_-]{22})\/answer$/, saveAnswer],
+    ['GET', /^\/api\/groups\/([A-Za-z0-9_-]{22})\/organizer$/, readAsOrganizer],
+    ['POST', /^\/api\/groups\/([A-Za-z0-9_-]{22})\/unlock$/, unlock],
   ];
 
   return async function handle(request) {
