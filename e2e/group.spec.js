@@ -1,0 +1,210 @@
+import { test, expect } from '@playwright/test';
+import {
+  SITE_KEY, createGroup, newPhone, openLink, claim, answer, giftee, enterSiteKey,
+} from './helpers.js';
+
+const FAMILY = ['Carmen', 'Pepe', 'Ana', 'Luis', 'Marta'];
+
+test('the organizer creates a group and gets the link to share', async ({ page }) => {
+  await page.goto('/#crear');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Clave').fill('wrong');
+  await dialog.getByRole('button', { name: 'Entrar' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('La clave no es correcta.');
+  await dialog.getByLabel('Clave').fill(SITE_KEY);
+  await dialog.getByRole('button', { name: 'Entrar' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByLabel('Nombre del grupo').fill('Familia 2026');
+  await page.getByLabel('Tu nombre').fill('Carmen');
+  await page.getByLabel('Participantes').fill('Pepe\nAna\nLuis');
+  await page.getByLabel('Persona').selectOption('Carmen');
+  await page.getByLabel('Su pareja').selectOption('Pepe');
+  await page.getByRole('button', { name: 'Añadir pareja' }).click();
+  await page.getByRole('button', { name: 'Revisar' }).click();
+
+  await expect(page.getByText('Carmen – Pepe')).toBeVisible();
+  await page.getByRole('button', { name: 'Crear el grupo' }).click();
+  await expect(page.getByRole('heading', { name: 'Grupo creado' })).toBeVisible();
+  const link = await page.locator('#group-link').textContent();
+  expect(link).toMatch(/\/#[A-Za-z0-9_-]{22}$/);
+
+  await page.getByRole('button', { name: 'Ir al grupo' }).click();
+  await expect(page.getByRole('heading', { name: '¿Quién eres?' })).toBeVisible();
+});
+
+test('an impossible draw names the people left without options', async ({ page }) => {
+  await page.goto('/#crear');
+  await enterSiteKey(page);
+  await page.getByLabel('Nombre del grupo').fill('Imposible');
+  await page.getByLabel('Tu nombre').fill('Ana');
+  await page.getByLabel('Participantes').fill('Luis\nPepe');
+  for (const [a, b] of [['Ana', 'Luis'], ['Ana', 'Pepe']]) {
+    await page.getByLabel('Persona').selectOption(a);
+    await page.getByLabel('Su pareja').selectOption(b);
+    await page.getByRole('button', { name: 'Añadir pareja' }).click();
+  }
+  await page.getByRole('button', { name: 'Revisar' }).click();
+  await page.getByRole('button', { name: 'Crear el grupo' }).click();
+  await expect(page.getByRole('alert')).toContainText('Ana no puede regalar a nadie');
+});
+
+test('the whole family answers: everyone gives once, nobody to themselves, the couple is respected',
+  async ({ browser, request }, testInfo) => {
+    const secret = await createGroup(request, { people: FAMILY, couples: [['Carmen', 'Pepe']] });
+    const phones = {};
+    for (const name of FAMILY) {
+      phones[name] = await newPhone(browser, testInfo);
+      await claim(phones[name], secret, name);
+      await answer(phones[name], { wishes: [`Regalo para ${name}`] });
+    }
+    // Everyone has answered: each one now sees their giftee and their wishes.
+    const pairs = {};
+    for (const name of FAMILY) {
+      await phones[name].reload();
+      pairs[name] = await giftee(phones[name]);
+      await expect(phones[name].getByText(`Regalo para ${pairs[name]}`)).toBeVisible();
+      await expect(phones[name].getByText('Ya han respondido todos.')).toBeVisible();
+    }
+    expect(Object.values(pairs).sort()).toEqual([...FAMILY].sort());
+    for (const [giver, receiver] of Object.entries(pairs)) expect(receiver).not.toBe(giver);
+    expect(pairs.Carmen).not.toBe('Pepe');
+    expect(pairs.Pepe).not.toBe('Carmen');
+  });
+
+test('the range is hidden until you enter your own budget, then shows its basis',
+  async ({ browser, request }, testInfo) => {
+    const secret = await createGroup(request, { people: FAMILY });
+    const first = await newPhone(browser, testInfo);
+    await claim(first, secret, 'Ana');
+    await answer(first, { min: '10', max: '30' });
+    await expect(first.getByText('Entre 10 y 30 €')).toBeVisible();
+    await expect(first.getByText('Van 1 de 5 respuestas. Puede cambiar.')).toBeVisible();
+
+    const second = await newPhone(browser, testInfo);
+    await claim(second, secret, 'Luis');
+    await expect(second.getByRole('heading', { name: /rango de dinero/ })).toBeVisible();
+    await expect(second.getByText('Precio orientativo')).toHaveCount(0);
+    await expect(second.getByText(/€$/)).toHaveCount(0);
+  });
+
+test('budgets accept whole euros only', async ({ browser, request }, testInfo) => {
+  const secret = await createGroup(request, { people: FAMILY });
+  const phone = await newPhone(browser, testInfo);
+  await claim(phone, secret, 'Ana');
+  await phone.getByLabel('Mínimo (€)').fill('20,5');
+  await phone.getByLabel('Máximo (€)').fill('40');
+  await phone.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(phone.getByRole('alert')).toHaveText('Solo números enteros, sin céntimos.');
+  await expect(phone.getByLabel('Mínimo (€)')).toHaveValue('20,5');
+});
+
+test('"No" on "¿Eres…?" goes back to the names', async ({ page, request }) => {
+  const secret = await createGroup(request, { people: FAMILY });
+  await openLink(page, secret);
+  await page.getByRole('button', { name: 'Ana', exact: true }).click();
+  await page.getByRole('button', { name: 'No' }).click();
+  await expect(page.getByRole('heading', { name: '¿Quién eres?' })).toBeVisible();
+});
+
+test('the same phone is recognized; another phone finds the name taken until the organizer unlocks it',
+  async ({ browser, request }, testInfo) => {
+    const secret = await createGroup(request, { people: FAMILY, organizer: 'Carmen' });
+    const ana = await newPhone(browser, testInfo);
+    await claim(ana, secret, 'Ana');
+    await answer(ana);
+    await ana.reload();
+    await expect(ana.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible();
+
+    const newAnaPhone = await newPhone(browser, testInfo);
+    await openLink(newAnaPhone, secret);
+    await newAnaPhone.getByRole('button', { name: /^Ana/ }).click();
+    await expect(newAnaPhone.getByRole('heading', { name: 'Ana ya ha entrado desde otro móvil' })).toBeVisible();
+    await expect(newAnaPhone.getByText('pide a Carmen que te desbloquee')).toBeVisible();
+
+    const organizer = await newPhone(browser, testInfo);
+    await openLink(organizer, secret);
+    await organizer.getByRole('button', { name: 'Organizar' }).click();
+    await enterSiteKey(organizer);
+    await organizer.getByRole('button', { name: 'Desbloquear a Ana' }).click();
+    await expect(organizer.getByRole('button', { name: 'Desbloquear a Ana' })).toHaveCount(0);
+
+    await claim(newAnaPhone, secret, 'Ana');
+    await expect(newAnaPhone.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible();
+    await ana.reload();
+    await expect(ana.getByRole('heading', { name: '¿Quién eres?' })).toBeVisible();
+  });
+
+test('the organizer sees who is missing and every wish, but never who gives to whom',
+  async ({ browser, request }, testInfo) => {
+    const secret = await createGroup(request, { people: FAMILY });
+    const ana = await newPhone(browser, testInfo);
+    await claim(ana, secret, 'Ana');
+    await answer(ana, { wishes: ['Una bufanda azul'] });
+
+    const organizer = await newPhone(browser, testInfo);
+    await openLink(organizer, secret);
+    await organizer.getByRole('button', { name: 'Organizar' }).click();
+    await enterSiteKey(organizer);
+    await expect(organizer.getByText('Faltan por responder: Carmen, Pepe, Luis y Marta.')).toBeVisible();
+    await expect(organizer.getByText('Una bufanda azul')).toBeVisible();
+    await expect(organizer.getByText(/regalas/i)).toHaveCount(0);
+  });
+
+test('wishes never travel readable over the network', async ({ browser, request }, testInfo) => {
+  const secret = await createGroup(request, { people: FAMILY });
+  const phone = await newPhone(browser, testInfo);
+  const bodies = [];
+  phone.on('request', (sent) => bodies.push(sent.postData() ?? ''));
+  phone.on('response', async (received) => {
+    if (received.url().includes('/api/')) bodies.push(await received.text().catch(() => ''));
+  });
+  await claim(phone, secret, 'Ana');
+  await answer(phone, { wishes: ['Pendientes de plata secretos'] });
+  await phone.reload();
+  await expect(phone.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible();
+  expect(bodies.join('\n')).not.toContain('Pendientes de plata');
+});
+
+test('an attack inside a wish shows as text and never runs', async ({ browser, request }, testInfo) => {
+  const secret = await createGroup(request, { people: ['Ana', 'Luis', 'Pepe'] });
+  const attack = '<img src=x onerror="window.hacked=1"> javascript:window.hacked=1 <script>window.hacked=1</script>';
+  const phones = {};
+  for (const name of ['Ana', 'Luis', 'Pepe']) {
+    phones[name] = await newPhone(browser, testInfo);
+    await claim(phones[name], secret, name);
+    await answer(phones[name], { wishes: [attack, 'https://example.com/regalo'] });
+  }
+  const page = phones.Ana;
+  await page.reload(); // the others answered after Ana
+  await giftee(page);
+  await expect(page.locator('.giftee + h2 + .wishes li').first()).toHaveText(attack);
+  expect(await page.evaluate(() => window.hacked)).toBeUndefined();
+  await expect(page.locator('.wishes img')).toHaveCount(0);
+  const links = page.locator('.wishes a');
+  await expect(links).toHaveCount(1);
+  await expect(links).toHaveAttribute('href', 'https://example.com/regalo');
+  await expect(links).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+});
+
+test('one phone can be in two groups as different people', async ({ page, request }) => {
+  const family = await createGroup(request, { people: FAMILY });
+  const friends = await createGroup(request, { people: ['Javi', 'Lola', 'Nico'] });
+  await claim(page, family, 'Ana');
+  await answer(page);
+  await claim(page, friends, 'Lola');
+  await answer(page);
+  await openLink(page, family);
+  await expect(page.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible();
+  await openLink(page, friends);
+  await expect(page.getByRole('heading', { name: 'Hola, Lola' })).toBeVisible();
+});
+
+test('broken and unknown links explain what to do', async ({ page }) => {
+  await page.goto('/#abc');
+  await expect(page.getByRole('heading', { name: 'Este enlace no funciona' })).toBeVisible();
+  await page.goto('/#AAAAAAAAAAAAAAAAAAAAAA');
+  await expect(page.getByRole('heading', { name: 'Este grupo ya no existe' })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByText('Para entrar necesitas el enlace que te han enviado.')).toBeVisible();
+});
