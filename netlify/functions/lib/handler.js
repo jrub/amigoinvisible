@@ -3,12 +3,12 @@
 // and stay that way.
 //
 // Store layout for a group <id>:
-//   groups/<id>/settings   name, organizer, people, couples, proof fingerprint
+//   groups/<id>/settings   name, organizer, people, couples, price limits, proof fingerprint
 //   groups/<id>/draw       who gives to whom, by name (kept apart on purpose)
 //   groups/<id>/claim/<n>  fingerprint of person n's pass
 //   groups/<id>/answer/<n> person n's budget (readable) and wishes (encrypted)
 import { draw, isValidDraw } from './draw.js';
-import { budgetRange, isValidBudget } from './budget.js';
+import { budgetRange, isValidAmount, isValidBudget, withinLimits } from './budget.js';
 import { fingerprint, matches, newPass } from './auth.js';
 
 const MAX_BODY = 16 * 1024;
@@ -80,7 +80,19 @@ function validateGroup(body) {
     if (a < 0 || b < 0 || a === b) throw new HttpError(400, 'invalid', { field: 'couples' });
     return [a, b];
   });
-  return { name, organizer, people, couples: indexCouples };
+  return { name, organizer, people, couples: indexCouples, limits: validateLimits(body.limits) };
+}
+
+// Optional price limits: a minimum, a maximum, both or neither (null).
+function validateLimits(limits) {
+  if (limits === undefined || limits === null) return null;
+  if (typeof limits !== 'object' || Array.isArray(limits)) throw new HttpError(400, 'invalid', { field: 'limits' });
+  const { min = null, max = null } = limits;
+  const valid = (value) => value === null || isValidAmount(value);
+  if (!valid(min) || !valid(max) || (min !== null && max !== null && min > max)) {
+    throw new HttpError(400, 'invalid', { field: 'limits' });
+  }
+  return min === null && max === null ? null : { min, max };
 }
 
 async function siteKeyMatches(request, siteKey) {
@@ -128,6 +140,7 @@ export function createApi({ store, siteKey, random }) {
       organizer: group.organizer,
       people: group.people,
       couples: group.couples.map(names),
+      limits: group.limits,
       proofFingerprint: await fingerprint(body.proof),
       createdAt: new Date().toISOString(),
     });
@@ -191,6 +204,9 @@ export function createApi({ store, siteKey, random }) {
       name: settings.people[person],
       answer: mine && { min: mine.min, max: mine.max, wishes: mine.wishes },
     };
+    // Price limits stay hidden: only the phone that answers gets them, to
+    // explain itself if someone goes beyond them.
+    if (settings.limits) view.me.limits = settings.limits;
     // Whom you give to, and the range, only after you have answered: the
     // range must never bias your own budget.
     if (mine) {
@@ -223,6 +239,9 @@ export function createApi({ store, siteKey, random }) {
     if (person === null || person === -1) throw new HttpError(403, 'pass');
     const { min, max, wishes } = await readBody(request);
     if (!isValidBudget(min, max)) throw new HttpError(400, 'invalid', { field: 'budget' });
+    if (!withinLimits(min, max, settings.limits)) {
+      throw new HttpError(422, 'limits', { limits: settings.limits });
+    }
     if (typeof wishes !== 'string' || !ENCRYPTED_PATTERN.test(wishes)) {
       throw new HttpError(400, 'invalid', { field: 'wishes' });
     }

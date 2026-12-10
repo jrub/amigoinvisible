@@ -5,7 +5,7 @@ import { request, OfflineError } from './api.js';
 import { phone } from './phone.js';
 import { deriveGroupKeys, encryptText, decryptText } from './crypto.js';
 import {
-  start, go, title, button, backButton, alertBox, busy, infoScreen, offlineScreen, wishList,
+  start, go, title, button, backButton, alertBox, busy, infoScreen, offlineScreen, wishList, modal,
 } from './ui.js';
 import { confetti } from './confetti.js';
 import { openOrganizer } from './organizer.js';
@@ -125,6 +125,19 @@ function amountField(id, label, value, onChange) {
   return el('div', { class: 'field' }, el('label', { for: id }, label), input);
 }
 
+// Same rule as the server (budget.js): the organizer's optional limits.
+const withinLimits = ({ min, max }, limits) => !limits
+  || ((limits.min === null || min >= limits.min) && (limits.max === null || max <= limits.max));
+
+// The limits are hidden until someone goes beyond them, so tell them kindly.
+function limitsModal(budget, limits) {
+  const tooHigh = limits.max !== null && budget.max > limits.max;
+  const { joke } = copy.budget;
+  modal(joke.title,
+    el('p', {}, joke.before, ' ', el('em', {}, joke.word), joke.after(tooHigh, limits)),
+    (close) => [button(joke.ok, close)]);
+}
+
 function budgetStep(group, view) {
   const draft = phone.draft(group.id);
   const alert = alertBox();
@@ -142,7 +155,10 @@ function budgetStep(group, view) {
     if (!min || !max) return alert.show(copy.budget.missing);
     if (!/^\d+$/.test(min) || !/^\d+$/.test(max)) return alert.show(copy.budget.wholeEuros);
     if (Number(min) > Number(max)) return alert.show(copy.budget.inverted);
-    go(() => wishesStep(group, view, { min: Number(min), max: Number(max) }, 2));
+    const budget = { min: Number(min), max: Number(max) };
+    if (!withinLimits(budget, view.me.limits)) return limitsModal(budget, view.me.limits);
+    alert.hide();
+    go(() => wishesStep(group, view, budget, 2));
   });
   return [el('p', { class: 'step' }, copy.step(1, 2)), title(copy.budget.title), form];
 }
@@ -217,6 +233,7 @@ async function sendAnswer(group, budget, wishes, alert) {
       phone.forgetPass(group.id);
       return load(group);
     }
+    if (result.status === 422 && result.body?.limits) return limitsModal(budget, result.body.limits);
     alert.show(copy.wishes.failed);
   } catch {
     alert.show(copy.wishes.failed);

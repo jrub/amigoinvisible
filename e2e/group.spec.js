@@ -28,15 +28,20 @@ test('the organizer creates a group and gets the link to share', async ({ page }
   await page.getByLabel('Participantes').fill('Pepe\nMaría José\nLuis');
   await pair(page, 'Carmen', 'Pepe');
   await expect(page.getByRole('button', { name: 'Quitar la pareja Carmen y Pepe' })).toBeVisible();
+  await page.getByRole('group', { name: 'Límites de precio' }).getByLabel('Máximo (€)').fill('100');
   await page.getByRole('button', { name: 'Revisar' }).click();
 
   await expect(page.getByText('María José')).toBeVisible();
   await expect(page.getByText('Carmen – Pepe')).toBeVisible();
+  await expect(page.getByText('Hasta 100 €')).toBeVisible();
   await page.getByRole('button', { name: 'Crear el grupo' }).click();
   await expect(page.getByRole('heading', { name: 'Grupo creado' })).toBeVisible();
   const link = await page.locator('#group-link').textContent();
   expect(link).toMatch(/\/#[A-Za-z0-9_-]{22}$/);
   await expect(page.locator('#organize-link')).toHaveText(`${link}/organizar`);
+  const message = `Carmen os invita al amigo invisible «Familia 2026» 🎁 ¡Entra y participa!\n${link}`;
+  await expect(page.getByRole('link', { name: 'Enviar por WhatsApp' }))
+    .toHaveAttribute('href', `whatsapp://send?text=${encodeURIComponent(message)}`);
 
   await page.getByRole('button', { name: 'Ir al grupo' }).click();
   await expect(page.getByRole('heading', { name: '¿Quién eres?' })).toBeVisible();
@@ -106,6 +111,25 @@ test('budgets accept whole euros only', async ({ browser, request }, testInfo) =
   await phone.getByRole('button', { name: 'Siguiente' }).click();
   await expect(phone.getByRole('alert')).toHaveText('Solo números enteros, sin céntimos.');
   await expect(phone.getByLabel('Mínimo (€)')).toHaveValue('20,5');
+});
+
+test('going beyond the hidden price limits gets a friendly explanation', async ({ browser, request }, testInfo) => {
+  const secret = await createGroup(request, { people: FAMILY, limits: { min: 5, max: 100 } });
+  const phone = await newPhone(browser, testInfo);
+  await claim(phone, secret, 'Pepe');
+  await expect(phone.getByText(/límite/)).toHaveCount(0);
+  await phone.getByLabel('Mínimo (€)').fill('20');
+  await phone.getByLabel('Máximo (€)').fill('1000');
+  await phone.getByRole('button', { name: 'Siguiente' }).click();
+  const dialog = phone.getByRole('dialog', { name: 'Siempre hay alguien que quiere hacer la gracia…' });
+  await expect(dialog).toContainText('El rango final será la mediana, por lo que un valor tan alto desfasaría mucho. La persona organizadora ha puesto unos límites de 5 a 100 €.');
+  await expect(dialog.locator('em')).toHaveText('mediana');
+  await dialog.getByRole('button', { name: 'Vale' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(phone.getByLabel('Máximo (€)')).toHaveValue('1000');
+  await phone.getByLabel('Máximo (€)').fill('50');
+  await phone.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(phone.getByLabel('Deseo 1')).toBeVisible();
 });
 
 test('a wish box grows as you write', async ({ browser, request }, testInfo) => {

@@ -135,3 +135,26 @@ test('the range uses the medians of everyone who answered', async () => {
   const { range } = (await read(call, link, phones[0])).body.me;
   assert.deepEqual(range, { min: 25, max: 45, answered: 4, total: 5 });
 });
+
+test('price limits stay hidden from the group and reach only the person answering', async () => {
+  const { call } = testApi();
+  const group = await newLink();
+  await createGroup(call, group, { limits: { min: 5, max: 100 } });
+  const anonymous = await read(call, group);
+  assert.ok(!JSON.stringify(anonymous.body).includes('limits'));
+  const ana = await join(call, group, 2);
+  assert.deepEqual((await read(call, group, ana)).body.me.limits, { min: 5, max: 100 });
+});
+
+test('an answer beyond the price limits is refused with the limits', async () => {
+  const { call } = testApi();
+  const group = await newLink();
+  await createGroup(call, group, { limits: { min: 5, max: 100 } });
+  const ana = await join(call, group, 2);
+  for (const budget of [[10, 1000], [1, 20], [200, 300], [0, 3]]) {
+    const result = await answer(call, group, ana, budget);
+    assert.equal(result.status, 422, JSON.stringify(budget));
+    assert.deepEqual(result.body, { error: 'limits', limits: { min: 5, max: 100 } });
+  }
+  assert.equal((await answer(call, group, ana, [5, 100])).status, 204);
+});

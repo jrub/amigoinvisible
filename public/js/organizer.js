@@ -59,7 +59,9 @@ function withSiteKey(action, onCancel) {
 // ---- Create ---------------------------------------------------------------
 
 export function openCreate() {
-  const state = { groupName: '', yourName: '', takePart: true, peopleText: '', couples: [] };
+  const state = {
+    groupName: '', yourName: '', takePart: true, peopleText: '', couples: [], limitMin: '', limitMax: '',
+  };
   start(() => createForm(state));
   withSiteKey(() => {}, () => { location.hash = ''; });
 }
@@ -72,6 +74,16 @@ function participants(state) {
   return state.takePart && yourName && !organizerListed ? [yourName, ...listed] : listed;
 }
 
+// A price limit as typed: empty is no limit (null), otherwise whole euros.
+// Anything else is undefined, so validation can point at it.
+function parseLimit(text) {
+  const value = text.trim();
+  if (!value) return null;
+  return /^\d+$/.test(value) ? Number(value) : undefined;
+}
+
+const limits = (state) => ({ min: parseLimit(state.limitMin), max: parseLimit(state.limitMax) });
+
 function validate(state) {
   const people = participants(state);
   const groupName = state.groupName.trim();
@@ -83,13 +95,21 @@ function validate(state) {
   if (people.some((name) => name.length > 30)) return copy.create.errors.tooLong;
   const duplicate = people.find((name, i) => people.findIndex((other) => sameName(name, other)) !== i);
   if (duplicate) return copy.create.errors.duplicate(duplicate);
+  const { min, max } = limits(state);
+  if (min === undefined || max === undefined || (min !== null && max !== null && min > max)) {
+    return copy.create.errors.limits;
+  }
   return null;
 }
 
-function textField(id, label, value, onInput, { hint, placeholder, multiline = false, maxlength } = {}) {
+function textField(id, label, value, onInput, {
+  hint, placeholder, multiline = false, maxlength, inputmode,
+} = {}) {
   const input = multiline
     ? el('textarea', { id, rows: '6', placeholder, 'aria-describedby': hint ? `${id}-hint` : null })
-    : el('input', { id, type: 'text', maxlength, autocomplete: 'off', 'aria-describedby': hint ? `${id}-hint` : null });
+    : el('input', {
+      id, type: 'text', maxlength, inputmode, autocomplete: 'off', 'aria-describedby': hint ? `${id}-hint` : null,
+    });
   input.value = value;
   input.addEventListener('input', () => onInput(input.value));
   return el('div', { class: 'field' },
@@ -164,6 +184,13 @@ function createForm(state) {
       el('legend', {}, copy.create.couples),
       el('p', { class: 'hint' }, copy.create.couplesHint),
       couples.node),
+    el('fieldset', {},
+      el('legend', {}, copy.create.limits),
+      el('p', { class: 'hint' }, copy.create.limitsHint),
+      textField('limit-min', copy.budget.min, state.limitMin,
+        (value) => { state.limitMin = value; }, { maxlength: '5', inputmode: 'numeric' }),
+      textField('limit-max', copy.budget.max, state.limitMax,
+        (value) => { state.limitMax = value; }, { maxlength: '5', inputmode: 'numeric' })),
     alert.node,
     button(copy.create.review, null, { type: 'submit' }),
   );
@@ -190,7 +217,8 @@ function reviewScreen(state) {
       el('dt', {}, copy.create.couples),
       el('dd', {}, state.couples.length
         ? el('ul', { class: 'pairs fixed' }, state.couples.map((pair) => el('li', {}, pair.join(' – '))))
-        : copy.review.noCouples)),
+        : copy.review.noCouples),
+      el('dt', {}, copy.create.limits), el('dd', {}, copy.review.limitsValue(limits(state)))),
     alert.node,
     el('div', { class: 'stack' }, create, button(copy.review.fix, () => history.back(), { variant: 'secondary' })),
   ];
@@ -209,6 +237,7 @@ async function createGroup(state, alert) {
         organizer: state.yourName.trim(),
         people: participants(state),
         couples: state.couples,
+        limits: limits(state),
       },
     });
     if (result.status === 201) return start(() => createdScreen(state, secret));

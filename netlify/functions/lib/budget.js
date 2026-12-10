@@ -35,3 +35,10 @@ export function isValidAmount(value) {
 export function isValidBudget(min, max) {
   return isValidAmount(min) && isValidAmount(max) && min <= max;
 }
+
+// The organizer's optional limits ({ min, max }, either may be null).
+// The page checks the same before sending (participant.js).
+export function withinLimits(min, max, limits) {
+  if (!limits) return true;
+  return (limits.min === null || min >= limits.min) && (limits.max === null || max <= limits.max);
+}

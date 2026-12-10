@@ -5,12 +5,12 @@ import { newSecret, deriveGroupKeys } from '../public/js/crypto.js';
 export const SITE_KEY = process.env.CREATE_KEY ?? 'local-test-key';
 
 // Creates a group straight through the API (the UI is tested separately).
-export async function createGroup(request, { people, couples = [], organizer = people[0] }) {
+export async function createGroup(request, { people, couples = [], organizer = people[0], limits }) {
   const secret = newSecret();
   const { id, proof } = await deriveGroupKeys(secret);
   const response = await request.post('/api/groups', {
     headers: { 'x-site-key': SITE_KEY },
-    data: { id, proof, name: 'Familia de prueba', organizer, people, couples },
+    data: { id, proof, name: 'Familia de prueba', organizer, people, couples, limits },
   });
   expect(response.status()).toBe(201);
   return secret;

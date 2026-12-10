@@ -73,3 +73,25 @@ test('oversized and malformed requests are rejected', async () => {
   assert.equal((await call('POST', '/api/groups', { headers, body: 'x'.repeat(20000) })).status, 413);
   assert.equal((await call('POST', '/api/groups', { headers, body: '{nope' })).status, 400);
 });
+
+test('price limits are optional, whole euros and never inverted', async () => {
+  const { call } = testApi();
+  for (const limits of [{ min: 5.5, max: 100 }, { min: 100, max: 5 }, { min: -1, max: null }, { max: '50' }, 'cheap', [5, 100]]) {
+    const result = await createGroup(call, await newLink(), { limits });
+    assert.equal(result.status, 400, JSON.stringify(limits));
+    assert.equal(result.body.field, 'limits');
+  }
+  for (const limits of [undefined, null, { min: null, max: null }, { min: 5 }, { max: 100 }, { min: 5, max: 100 }]) {
+    assert.equal((await createGroup(call, await newLink(), { limits })).status, 201, JSON.stringify(limits));
+  }
+});
+
+test('price limits are stored readable with the group', async () => {
+  const { call, store } = testApi();
+  const link = await newLink();
+  await createGroup(call, link, { limits: { min: 5, max: 100 } });
+  assert.deepEqual((await store.get(`groups/${link.id}/settings`)).limits, { min: 5, max: 100 });
+  const other = await newLink();
+  await createGroup(call, other, { limits: { min: null, max: null } });
+  assert.equal((await store.get(`groups/${other.id}/settings`)).limits, null);
+});

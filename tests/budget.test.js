@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { budgetRange, isValidBudget } from '../netlify/functions/lib/budget.js';
+import { budgetRange, isValidBudget, withinLimits } from '../netlify/functions/lib/budget.js';
 
 test('odd count uses the middle values', () => {
   const range = budgetRange([[10, 30], [20, 40], [50, 100]], 5);
@@ -41,4 +41,13 @@ test('budgets must be whole, non-negative and ordered', () => {
   assert.ok(!isValidBudget(30, 20));
   assert.ok(!isValidBudget('10', 20));
   assert.ok(!isValidBudget(NaN, 20));
+});
+
+test('price limits: either side is optional, and both ends of a budget must fit', () => {
+  assert.ok(withinLimits(10, 1000, null));
+  assert.ok(withinLimits(5, 100, { min: 5, max: 100 }));
+  assert.ok(!withinLimits(10, 1000, { min: 5, max: 100 }));
+  assert.ok(!withinLimits(1, 20, { min: 5, max: 100 }));
+  assert.ok(withinLimits(1, 20, { min: null, max: 100 }));
+  assert.ok(withinLimits(10, 1000, { min: 5, max: null }));
 });

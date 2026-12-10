@@ -3,6 +3,11 @@
 
 const list = (names) => new Intl.ListFormat('es', { type: 'conjunction' }).format(names);
 
+const limitsSentence = ({ min, max }) => {
+  if (min !== null && max !== null) return `unos límites de ${min} a ${max} €`;
+  return min !== null ? `un mínimo de ${min} €` : `un máximo de ${max} €`;
+};
+
 export const copy = {
   loading: 'Cargando…',
 
@@ -53,6 +58,13 @@ export const copy = {
     missing: 'Escribe el mínimo y el máximo.',
     wholeEuros: 'Solo números enteros, sin céntimos.',
     inverted: 'El mínimo no puede ser mayor que el máximo.',
+    joke: {
+      title: 'Siempre hay alguien que quiere hacer la gracia…',
+      before: 'El rango final será la',
+      word: 'mediana',
+      after: (tooHigh, limits) => `, por lo que un valor tan ${tooHigh ? 'alto' : 'bajo'} desfasaría mucho. La persona organizadora ha puesto ${limitsSentence(limits)}.`,
+      ok: 'Vale',
+    },
   },
   wishes: {
     title: '¿Qué te gustaría que te regalaran?',
@@ -109,6 +121,8 @@ export const copy = {
     pickPartner: (name) => `Ahora toca a la pareja de ${name}.`,
     removePair: (a, b) => `Quitar la pareja ${a} y ${b}`,
     peopleFirst: 'Escribe primero los participantes.',
+    limits: 'Límites de precio',
+    limitsHint: 'Opcional. Nadie los verá, salvo quien se salga de ellos.',
     review: 'Revisar',
     errors: {
       groupName: 'Escribe el nombre del grupo (hasta 40 caracteres).',
@@ -116,6 +130,7 @@ export const copy = {
       tooFew: 'Hacen falta al menos 3 participantes.',
       tooMany: 'Como mucho, 30 participantes.',
       tooLong: 'Cada nombre puede tener hasta 30 caracteres.',
+      limits: 'Los límites son euros enteros, y el mínimo no puede ser mayor que el máximo.',
       duplicate: (name) => `${name} está repetido. Si hay dos personas con el mismo nombre, añade una inicial.`,
     },
   },
@@ -125,6 +140,11 @@ export const copy = {
     people: (count) => `${count} participantes`,
     names: (names) => `${list(names)}.`,
     noCouples: 'Ninguna',
+    limitsValue: ({ min, max }) => {
+      if (min !== null && max !== null) return `De ${min} a ${max} €`;
+      if (min !== null) return `Desde ${min} €`;
+      return max !== null ? `Hasta ${max} €` : 'Sin límites';
+    },
     create: 'Crear el grupo',
     creating: 'Creando…',
     fix: 'Corregir',
