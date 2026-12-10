@@ -5,6 +5,14 @@ import {
 
 const FAMILY = ['Carmen', 'Pepe', 'Ana', 'Luis', 'Marta'];
 
+// Tapping two names in the couples box pairs them.
+async function pair(page, a, b) {
+  const couples = page.getByRole('group', { name: 'Parejas que no se regalan entre sí' });
+  await couples.getByRole('button', { name: a, exact: true }).click();
+  await expect(couples.getByRole('status')).toHaveText(`Ahora toca a la pareja de ${a}.`);
+  await couples.getByRole('button', { name: b, exact: true }).click();
+}
+
 test('the organizer creates a group and gets the link to share', async ({ page }) => {
   await page.goto('/#crear');
   const dialog = page.getByRole('dialog');
@@ -17,12 +25,12 @@ test('the organizer creates a group and gets the link to share', async ({ page }
 
   await page.getByLabel('Nombre del grupo').fill('Familia 2026');
   await page.getByLabel('Tu nombre').fill('Carmen');
-  await page.getByLabel('Participantes').fill('Pepe\nAna\nLuis');
-  await page.getByLabel('Persona').selectOption('Carmen');
-  await page.getByLabel('Su pareja').selectOption('Pepe');
-  await page.getByRole('button', { name: 'Añadir pareja' }).click();
+  await page.getByLabel('Participantes').fill('Pepe\nMaría José\nLuis');
+  await pair(page, 'Carmen', 'Pepe');
+  await expect(page.getByRole('button', { name: 'Quitar la pareja Carmen y Pepe' })).toBeVisible();
   await page.getByRole('button', { name: 'Revisar' }).click();
 
+  await expect(page.getByText('María José')).toBeVisible();
   await expect(page.getByText('Carmen – Pepe')).toBeVisible();
   await page.getByRole('button', { name: 'Crear el grupo' }).click();
   await expect(page.getByRole('heading', { name: 'Grupo creado' })).toBeVisible();
@@ -39,11 +47,8 @@ test('an impossible draw names the people left without options', async ({ page }
   await page.getByLabel('Nombre del grupo').fill('Imposible');
   await page.getByLabel('Tu nombre').fill('Ana');
   await page.getByLabel('Participantes').fill('Luis\nPepe');
-  for (const [a, b] of [['Ana', 'Luis'], ['Ana', 'Pepe']]) {
-    await page.getByLabel('Persona').selectOption(a);
-    await page.getByLabel('Su pareja').selectOption(b);
-    await page.getByRole('button', { name: 'Añadir pareja' }).click();
-  }
+  await pair(page, 'Ana', 'Luis');
+  await pair(page, 'Ana', 'Pepe');
   await page.getByRole('button', { name: 'Revisar' }).click();
   await page.getByRole('button', { name: 'Crear el grupo' }).click();
   await expect(page.getByRole('alert')).toContainText('Ana no puede regalar a nadie');

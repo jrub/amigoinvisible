@@ -97,11 +97,10 @@ export const copy = {
     people: 'Participantes',
     peopleHint: 'Un nombre por línea.',
     couples: 'Parejas que no se regalan entre sí',
-    couplesHint: 'Opcional.',
-    first: 'Persona',
-    second: 'Su pareja',
-    addCouple: 'Añadir pareja',
-    remove: 'Quitar',
+    couplesHint: 'Opcional. Toca dos personas para emparejarlas.',
+    pickPartner: (name) => `Ahora toca a la pareja de ${name}.`,
+    removePair: (a, b) => `Quitar la pareja ${a} y ${b}`,
+    peopleFirst: 'Escribe primero los participantes.',
     review: 'Revisar',
     errors: {
       groupName: 'Escribe el nombre del grupo (hasta 40 caracteres).',
@@ -110,7 +109,6 @@ export const copy = {
       tooMany: 'Como mucho, 30 participantes.',
       tooLong: 'Cada nombre puede tener hasta 30 caracteres.',
       duplicate: (name) => `${name} está repetido. Si hay dos personas con el mismo nombre, añade una inicial.`,
-      sameCouple: 'Elige dos personas distintas.',
     },
   },
   review: {

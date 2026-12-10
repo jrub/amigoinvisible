@@ -87,9 +87,9 @@ function validate(state) {
   return null;
 }
 
-function textField(id, label, value, onInput, { hint, multiline = false, maxlength } = {}) {
+function textField(id, label, value, onInput, { hint, placeholder, multiline = false, maxlength } = {}) {
   const input = multiline
-    ? el('textarea', { id, rows: '6', 'aria-describedby': hint ? `${id}-hint` : null })
+    ? el('textarea', { id, rows: '6', placeholder, 'aria-describedby': hint ? `${id}-hint` : null })
     : el('input', { id, type: 'text', maxlength, autocomplete: 'off', 'aria-describedby': hint ? `${id}-hint` : null });
   input.value = value;
   input.addEventListener('input', () => onInput(input.value));
@@ -99,31 +99,49 @@ function textField(id, label, value, onInput, { hint, multiline = false, maxleng
     input);
 }
 
+// Couples: tap one name, then another, and they become a pair.
+// A person can be in several pairs (any two people who must not give to
+// each other). Pairs are shown as tags with a remove button.
 function couplesEditor(state) {
-  const container = el('div', { class: 'stack' });
-  const render = () => {
+  const container = el('div');
+  let selected = null;
+
+  function pick(name) {
+    if (selected === null) selected = name;
+    else if (selected === name) selected = null;
+    else {
+      const exists = state.couples.some((pair) => pair.includes(selected) && pair.includes(name));
+      if (!exists) state.couples.push([selected, name]);
+      selected = null;
+    }
+    render();
+    // Keep the keyboard where it was after re-rendering.
+    [...container.querySelectorAll('.chip')].find((chip) => chip.textContent === name)?.focus();
+  }
+
+  function render() {
     const people = participants(state);
-    // Drop couples whose people are no longer in the list.
+    // Drop pairs and selections of people no longer in the list.
     state.couples = state.couples.filter(([a, b]) => people.includes(a) && people.includes(b));
-    const select = (id, label) => el('div', { class: 'field' },
-      el('label', { for: id }, label),
-      el('select', { id }, people.map((name) => el('option', { value: name }, name))));
-    const first = select('couple-a', copy.create.first);
-    const second = select('couple-b', copy.create.second);
-    const alert = alertBox();
-    const add = button(copy.create.addCouple, () => {
-      const a = first.querySelector('select').value;
-      const b = second.querySelector('select').value;
-      if (!a || !b || a === b) return alert.show(copy.create.errors.sameCouple);
-      const exists = state.couples.some((pair) => pair.includes(a) && pair.includes(b));
-      if (!exists) state.couples.push([a, b]);
-      render();
-    }, { variant: 'secondary' });
-    const list = el('ul', { class: 'couples' }, state.couples.map((pair, index) => el('li', {},
-      el('span', {}, pair.join(' – ')),
-      button(copy.create.remove, () => { state.couples.splice(index, 1); render(); }, { variant: 'quiet' }))));
-    container.replaceChildren(list, first, second, alert.node, add);
-  };
+    if (!people.includes(selected)) selected = null;
+
+    const chips = people.map((name) => {
+      const chip = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(name === selected) }, name);
+      chip.addEventListener('click', () => pick(name));
+      return chip;
+    });
+    const pairs = state.couples.map((pair, index) => {
+      const remove = el('button', { type: 'button', 'aria-label': copy.create.removePair(...pair) }, '×');
+      remove.addEventListener('click', () => { state.couples.splice(index, 1); render(); });
+      return el('li', {}, pair.join(' – '), remove);
+    });
+    container.replaceChildren(
+      people.length ? el('div', { class: 'chips' }, chips) : el('p', { class: 'hint' }, copy.create.peopleFirst),
+      el('p', { class: 'hint', role: 'status' }, selected ? copy.create.pickPartner(selected) : ''),
+      el('ul', { class: 'pairs' }, pairs),
+    );
+  }
+
   render();
   return { node: container, render };
 }
@@ -142,7 +160,7 @@ function createForm(state) {
       (value) => { state.yourName = value; couples.render(); }, { maxlength: '30' }),
     el('div', { class: 'field checkbox' }, takePart, el('label', { for: 'take-part' }, copy.create.takePart)),
     textField('people', copy.create.people, state.peopleText,
-      (value) => { state.peopleText = value; couples.render(); }, { hint: copy.create.peopleHint, multiline: true }),
+      (value) => { state.peopleText = value; couples.render(); }, { placeholder: copy.create.peopleHint, multiline: true }),
     el('fieldset', {},
       el('legend', {}, copy.create.couples),
       el('p', { class: 'hint' }, copy.create.couplesHint),
