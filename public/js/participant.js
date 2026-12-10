@@ -13,7 +13,7 @@ import { sameName } from './text.js';
 
 const MAX_WISHES = 5;
 const MIN_WISH_FIELDS = 2;
-const MAX_WISH_LENGTH = 200;
+const MAX_WISH_LENGTH = 350;
 
 export async function openGroup(secret, { organize = false } = {}) {
   const group = { secret, ...(await deriveGroupKeys(secret)) };
@@ -147,11 +147,22 @@ function budgetStep(group, view) {
   return [el('p', { class: 'step' }, copy.step(1, 2)), title(copy.budget.title), form];
 }
 
+// Grows with its text: resizing a box by hand is awkward on a phone.
+function autoGrow(area) {
+  const grow = () => {
+    area.style.height = 'auto';
+    area.style.height = `${area.scrollHeight + area.offsetHeight - area.clientHeight}px`;
+  };
+  area.addEventListener('input', grow);
+  requestAnimationFrame(grow); // once it is on the page, for saved text
+}
+
 function wishField(number, value, onChange) {
   const id = `wish-${number}`;
-  const area = el('textarea', { id, rows: '2', maxlength: String(MAX_WISH_LENGTH) });
+  const area = el('textarea', { id, rows: '2', class: 'auto-grow', maxlength: String(MAX_WISH_LENGTH) });
   area.value = value ?? '';
   area.addEventListener('input', onChange);
+  autoGrow(area);
   return el('div', { class: 'field' }, el('label', { for: id }, copy.wishes.label(number)), area);
 }
 

@@ -184,6 +184,11 @@ textarea {
   resize: vertical;
 }
 
+textarea.auto-grow {
+  overflow: hidden;
+  resize: none;
+}
+
 ::placeholder {
   color: var(--muted);
   opacity: 1;

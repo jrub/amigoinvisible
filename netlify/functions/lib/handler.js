@@ -15,7 +15,9 @@ const MAX_BODY = 16 * 1024;
 const ID_PATTERN = /^[A-Za-z0-9_-]{22}$/;
 const PROOF_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
-const ENCRYPTED_PATTERN = /^[A-Za-z0-9_-]{20,6000}$/;
+// Up to 5 wishes of 350 characters, encrypted: about 7,000 characters even
+// when every character takes 3 bytes (accents take 2), with room to spare.
+const ENCRYPTED_PATTERN = /^[A-Za-z0-9_-]{20,12000}$/;
 
 const keys = {
   settings: (id) => `groups/${id}/settings`,

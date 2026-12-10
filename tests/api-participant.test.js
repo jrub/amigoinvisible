@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   testApi, newLink, createGroup, join, answer, FAMILY, ENCRYPTED_WISHES,
 } from './helpers.js';
+import { encryptText } from '../public/js/crypto.js';
 
 async function groupWithLink() {
   const api = testApi();
@@ -112,7 +113,15 @@ test('budgets must be whole euros, and wishes must arrive encrypted', async () =
     assert.equal((await answer(call, link, ana, budget)).status, 400, JSON.stringify(budget));
   }
   assert.equal((await answer(call, link, ana, [10, 20], 'un libro <script>')).status, 400);
-  assert.equal((await answer(call, link, ana, [10, 20], 'A'.repeat(7000))).status, 400);
+  assert.equal((await answer(call, link, ana, [10, 20], 'A'.repeat(13000))).status, 400);
+});
+
+test('five full-length wishes fit, even in a script that takes 3 bytes a character', async () => {
+  const { call, link } = await groupWithLink();
+  const ana = await join(call, link, 2);
+  const wishes = Array.from({ length: 5 }, () => '漢'.repeat(350));
+  const encrypted = await encryptText(link.key, JSON.stringify(wishes));
+  assert.equal((await answer(call, link, ana, [10, 20], encrypted)).status, 204);
 });
 
 test('the range uses the medians of everyone who answered', async () => {

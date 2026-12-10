@@ -108,6 +108,19 @@ test('budgets accept whole euros only', async ({ browser, request }, testInfo) =
   await expect(phone.getByLabel('Mínimo (€)')).toHaveValue('20,5');
 });
 
+test('a wish box grows as you write', async ({ browser, request }, testInfo) => {
+  const secret = await createGroup(request, { people: FAMILY });
+  const phone = await newPhone(browser, testInfo);
+  await claim(phone, secret, 'Ana');
+  await phone.getByLabel('Mínimo (€)').fill('20');
+  await phone.getByLabel('Máximo (€)').fill('40');
+  await phone.getByRole('button', { name: 'Siguiente' }).click();
+  const wish = phone.getByLabel('Deseo 1');
+  const before = (await wish.boundingBox()).height;
+  await wish.fill('Un libro de cocina mediterránea con muchas fotos y recetas fáciles '.repeat(5));
+  expect((await wish.boundingBox()).height).toBeGreaterThan(before * 2);
+});
+
 test('"No" on "¿Eres…?" goes back to the names', async ({ page, request }) => {
   const secret = await createGroup(request, { people: FAMILY });
   await openLink(page, secret);
