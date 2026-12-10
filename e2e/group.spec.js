@@ -268,6 +268,15 @@ test('a link in a wish asks first, naming the site and who wrote it', async ({ b
   await dialog.getByRole('button', { name: 'Cancelar' }).click();
   await expect(dialog).toHaveCount(0);
   expect(page.context().pages()).toHaveLength(1);
+  // "Abrir" really opens it, in a new tab (answered locally, no real network).
+  await page.context().route('https://www.example.com/**', (route) => route.fulfill({ body: 'ok' }));
+  await page.locator('.wishes a').click();
+  const [opened] = await Promise.all([
+    page.context().waitForEvent('page'),
+    dialog.getByRole('link', { name: 'Abrir' }).click(),
+  ]);
+  expect(opened.url()).toBe('https://www.example.com/regalo');
+  await expect(dialog).toHaveCount(0);
 });
 
 test('one phone can be in two groups as different people', async ({ page, request }) => {
