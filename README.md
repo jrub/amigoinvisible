@@ -29,12 +29,13 @@ BASE_URL=https://deploy-preview-1--your-site.netlify.app CREATE_KEY=the-preview-
 
 ## Deploy your own
 
-1. **Fork this repository** and create a project in Netlify from it (Add new project → Import a Git repository). Leave the build settings empty: `netlify.toml` already tells Netlify to serve `public/` and deploy the function in `netlify/functions/`.
+1. **Fork this repository** and create a project in Netlify from it (Add new project → Import a Git repository). Leave the build settings empty: `netlify.toml` already tells Netlify to serve `public/`, deploy the function in `netlify/functions/`, and write the site's address into the chat preview (a one-line `sed`, no build tools).
 2. **Set the site key.** In Netlify: Project configuration → Environment variables → Add a variable → `CREATE_KEY`, with a different value for each deploy context (Production and Deploy Previews). Use a long random value (`openssl rand -base64 32`) and keep it in your password manager; you need it to create and organize groups. Then redeploy: variable changes only apply to new deploys. Without `CREATE_KEY`, nobody can create groups.
 3. **Choose your subdomain.** The code never contains a domain: it builds links from the address it is opened at.
    - In Netlify: Domain management → Add domain → Add a domain you already own, for example `amigoinvisible.example.com`.
    - If your domain uses Netlify DNS, that is all. Otherwise, add a CNAME record at your DNS provider from `amigoinvisible` to your site's `*.netlify.app` address.
    - HTTPS is issued automatically.
+   - Redeploy once the subdomain works, so chat previews point to it.
 4. **Create a group** at `https://<your subdomain>/#crear` and share the link it gives you.
 
 Checking, listing and deleting stored data: [docs/SECURITY.md](docs/SECURITY.md#checking-and-deleting-data).

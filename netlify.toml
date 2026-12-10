@@ -1,6 +1,9 @@
 [build]
   publish = "public"
   functions = "netlify/functions"
+  # Chat previews need the site's absolute address. URL is set by Netlify:
+  # the custom domain if there is one, otherwise the *.netlify.app address.
+  command = "sed -i.bak \"s|__SITE_URL__|$URL|g\" public/index.html && rm public/index.html.bak"
 
 # Strict headers: only our own files and our own API, nothing from third parties.
 [[headers]]
