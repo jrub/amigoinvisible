@@ -1,0 +1,295 @@
+// Organizer screens: site key, create a group, review, share, organize.
+import { el, richText } from './dom.js';
+import { copy } from './copy.js';
+import { request } from './api.js';
+import { phone } from './phone.js';
+import { newSecret, deriveGroupKeys, decryptText } from './crypto.js';
+import { copyText, whatsappButton } from './share.js';
+import {
+  start, go, refresh, title, button, backButton, alertBox, busy, offlineScreen,
+} from './ui.js';
+
+const sameName = (a, b) => a.toLocaleLowerCase('es') === b.toLocaleLowerCase('es');
+
+// Asks for the site key in a modal dialog over the current screen, checks it
+// with the server, and keeps it while the tab is open.
+function askSiteKey({ onSuccess, onCancel }) {
+  const alert = alertBox();
+  const input = el('input', { id: 'site-key', type: 'password', autocomplete: 'current-password', required: true });
+  const enter = button(copy.siteKey.enter, null, { type: 'submit' });
+  const form = el('form', { novalidate: true },
+    el('h2', {}, copy.siteKey.title),
+    el('p', {}, copy.siteKey.body),
+    el('div', { class: 'field' }, el('label', { for: 'site-key' }, copy.siteKey.label), input),
+    alert.node,
+    el('div', { class: 'stack' }, enter, button(copy.siteKey.cancel, () => close(onCancel), { variant: 'secondary' })),
+  );
+  const dialog = el('dialog', { 'aria-labelledby': 'site-key-title' }, form);
+  form.firstElementChild.id = 'site-key-title';
+
+  function close(then) {
+    dialog.close();
+    dialog.remove();
+    then?.();
+  }
+  // Escape must not leave a form that cannot work without the key.
+  dialog.addEventListener('cancel', (event) => event.preventDefault());
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    busy(enter, copy.loading, async () => {
+      try {
+        const result = await request('POST', '/api/site-key', { headers: { 'x-site-key': input.value } });
+        if (result.status !== 204) return alert.show(copy.siteKey.wrong);
+        phone.saveSiteKey(input.value);
+        close(onSuccess);
+      } catch {
+        alert.show(copy.offline.body);
+      }
+    });
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  input.focus();
+}
+
+function withSiteKey(action, onCancel) {
+  if (phone.siteKey()) return action();
+  askSiteKey({ onSuccess: action, onCancel });
+}
+
+// ---- Create ---------------------------------------------------------------
+
+export function openCreate() {
+  const state = { groupName: '', yourName: '', takePart: true, peopleText: '', couples: [] };
+  start(() => createForm(state));
+  withSiteKey(() => {}, () => { location.hash = ''; });
+}
+
+// Everyone taking part: the organizer first (if they take part), then the list.
+function participants(state) {
+  const listed = state.peopleText.split('\n').map((line) => line.trim()).filter(Boolean);
+  const yourName = state.yourName.trim();
+  const organizerListed = listed.some((name) => sameName(name, yourName));
+  return state.takePart && yourName && !organizerListed ? [yourName, ...listed] : listed;
+}
+
+function validate(state) {
+  const people = participants(state);
+  const groupName = state.groupName.trim();
+  const yourName = state.yourName.trim();
+  if (!groupName || groupName.length > 40) return copy.create.errors.groupName;
+  if (!yourName || yourName.length > 30) return copy.create.errors.yourName;
+  if (people.length < 3) return copy.create.errors.tooFew;
+  if (people.length > 30) return copy.create.errors.tooMany;
+  if (people.some((name) => name.length > 30)) return copy.create.errors.tooLong;
+  const duplicate = people.find((name, i) => people.findIndex((other) => sameName(name, other)) !== i);
+  if (duplicate) return copy.create.errors.duplicate(duplicate);
+  return null;
+}
+
+function textField(id, label, value, onInput, { hint, multiline = false, maxlength } = {}) {
+  const input = multiline
+    ? el('textarea', { id, rows: '6', 'aria-describedby': hint ? `${id}-hint` : null })
+    : el('input', { id, type: 'text', maxlength, autocomplete: 'off', 'aria-describedby': hint ? `${id}-hint` : null });
+  input.value = value;
+  input.addEventListener('input', () => onInput(input.value));
+  return el('div', { class: 'field' },
+    el('label', { for: id }, label),
+    hint && el('p', { class: 'hint', id: `${id}-hint` }, hint),
+    input);
+}
+
+function couplesEditor(state) {
+  const container = el('div', { class: 'stack' });
+  const render = () => {
+    const people = participants(state);
+    // Drop couples whose people are no longer in the list.
+    state.couples = state.couples.filter(([a, b]) => people.includes(a) && people.includes(b));
+    const select = (id, label) => el('div', { class: 'field' },
+      el('label', { for: id }, label),
+      el('select', { id }, people.map((name) => el('option', { value: name }, name))));
+    const first = select('couple-a', copy.create.first);
+    const second = select('couple-b', copy.create.second);
+    const alert = alertBox();
+    const add = button(copy.create.addCouple, () => {
+      const a = first.querySelector('select').value;
+      const b = second.querySelector('select').value;
+      if (!a || !b || a === b) return alert.show(copy.create.errors.sameCouple);
+      const exists = state.couples.some((pair) => pair.includes(a) && pair.includes(b));
+      if (!exists) state.couples.push([a, b]);
+      render();
+    }, { variant: 'secondary' });
+    const list = el('ul', { class: 'couples' }, state.couples.map((pair, index) => el('li', {},
+      el('span', {}, pair.join(' – ')),
+      button(copy.create.remove, () => { state.couples.splice(index, 1); render(); }, { variant: 'quiet' }))));
+    container.replaceChildren(list, first, second, alert.node, add);
+  };
+  render();
+  return { node: container, render };
+}
+
+function createForm(state) {
+  const alert = alertBox();
+  const couples = couplesEditor(state);
+  const takePart = el('input', { id: 'take-part', type: 'checkbox' });
+  takePart.checked = state.takePart;
+  takePart.addEventListener('change', () => { state.takePart = takePart.checked; couples.render(); });
+
+  const form = el('form', { novalidate: true },
+    textField('group-name', copy.create.groupName, state.groupName,
+      (value) => { state.groupName = value; }, { hint: copy.create.groupNameHint, maxlength: '40' }),
+    textField('your-name', copy.create.yourName, state.yourName,
+      (value) => { state.yourName = value; couples.render(); }, { maxlength: '30' }),
+    el('div', { class: 'field checkbox' }, takePart, el('label', { for: 'take-part' }, copy.create.takePart)),
+    textField('people', copy.create.people, state.peopleText,
+      (value) => { state.peopleText = value; couples.render(); }, { hint: copy.create.peopleHint, multiline: true }),
+    el('fieldset', {},
+      el('legend', {}, copy.create.couples),
+      el('p', { class: 'hint' }, copy.create.couplesHint),
+      couples.node),
+    alert.node,
+    button(copy.create.review, null, { type: 'submit' }),
+  );
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const error = validate(state);
+    if (error) return alert.show(error);
+    go(() => reviewScreen(state));
+  });
+  return [title(copy.create.title), form];
+}
+
+function reviewScreen(state) {
+  const people = participants(state);
+  const alert = alertBox();
+  const create = button(copy.review.create, () => busy(create, copy.review.creating, () => createGroup(state, alert)));
+  return [
+    backButton(),
+    title(copy.review.title),
+    el('dl', { class: 'summary' },
+      el('dt', {}, copy.create.groupName), el('dd', {}, state.groupName.trim()),
+      el('dt', {}, copy.review.organizer), el('dd', {}, state.yourName.trim()),
+      el('dt', {}, copy.review.people), el('dd', {}, el('ul', {}, people.map((name) => el('li', {}, name)))),
+      el('dt', {}, copy.review.couples),
+      el('dd', {}, state.couples.length
+        ? el('ul', {}, state.couples.map((pair) => el('li', {}, pair.join(' – '))))
+        : copy.review.noCouples)),
+    alert.node,
+    el('div', { class: 'stack' }, create, button(copy.review.fix, () => history.back(), { variant: 'secondary' })),
+  ];
+}
+
+async function createGroup(state, alert) {
+  const secret = newSecret();
+  const { id, proof } = await deriveGroupKeys(secret);
+  try {
+    const result = await request('POST', '/api/groups', {
+      headers: { 'x-site-key': phone.siteKey() ?? '' },
+      body: {
+        id,
+        proof,
+        name: state.groupName.trim(),
+        organizer: state.yourName.trim(),
+        people: participants(state),
+        couples: state.couples,
+      },
+    });
+    if (result.status === 201) return start(() => createdScreen(state, secret));
+    if (result.status === 422) return alert.show(copy.review.impossible(result.body.stuck, result.body.options));
+    if (result.status === 403) {
+      phone.forgetSiteKey();
+      return withSiteKey(() => createGroup(state, alert));
+    }
+    alert.show(copy.review.failed);
+  } catch {
+    alert.show(copy.review.failed);
+  }
+}
+
+function createdScreen(state, secret) {
+  const link = `${location.origin}/#${secret}`;
+  // Shown in full, wrapped, so the organizer can see exactly what they share.
+  const linkBox = el('p', { id: 'group-link', class: 'link-box' }, link);
+  const status = el('p', { class: 'status', role: 'status' });
+  const copyButton = button(copy.created.copy, async () => {
+    if (await copyText(link)) {
+      status.textContent = copy.created.copied;
+    } else {
+      window.getSelection().selectAllChildren(linkBox);
+      status.textContent = copy.created.copyByHand;
+    }
+  });
+  return [
+    title(copy.created.title),
+    el('p', {}, copy.created.body),
+    linkBox,
+    status,
+    el('div', { class: 'stack' },
+      copyButton,
+      whatsappButton(copy.created.whatsapp, copy.created.message(state.groupName.trim(), link)),
+      state.takePart && button(copy.created.goToGroup, () => { location.hash = secret; }, { variant: 'secondary' })),
+  ];
+}
+
+// ---- Organize -------------------------------------------------------------
+
+export function openOrganizer(group) {
+  withSiteKey(() => loadOrganizer(group, go));
+}
+
+async function loadOrganizer(group, show) {
+  let result;
+  try {
+    result = await request('GET', `/api/groups/${group.id}/organizer`, {
+      headers: { 'x-proof': group.proof, 'x-site-key': phone.siteKey() ?? '' },
+    });
+  } catch {
+    return show(() => offlineScreen(() => loadOrganizer(group, refresh)));
+  }
+  if (result.status === 403) {
+    phone.forgetSiteKey();
+    return withSiteKey(() => loadOrganizer(group, show));
+  }
+  const people = await Promise.all(result.body.people.map(async (person) => ({
+    ...person,
+    wishes: person.wishes ? await decryptOrNull(group, person.wishes) : null,
+  })));
+  show(() => organizeScreen(group, people));
+}
+
+async function decryptOrNull(group, payload) {
+  try {
+    return JSON.parse(await decryptText(group.key, payload));
+  } catch {
+    return null;
+  }
+}
+
+function personCard(group, person, index) {
+  let status = copy.organize.notJoined;
+  if (person.answered) status = copy.organize.answered;
+  else if (person.joined) status = copy.organize.joined;
+  const unlock = person.joined && button(copy.organize.unlock(person.name), async () => {
+    if (!window.confirm(copy.organize.unlockConfirm(person.name))) return;
+    await request('POST', `/api/groups/${group.id}/unlock`, {
+      headers: { 'x-proof': group.proof, 'x-site-key': phone.siteKey() ?? '' },
+      body: { person: index },
+    }).catch(() => null);
+    loadOrganizer(group, refresh);
+  }, { variant: 'secondary' });
+  return el('section', { class: 'card' },
+    el('h2', {}, person.name),
+    el('p', { class: 'note' }, status),
+    person.wishes && el('ul', { class: 'wishes' }, person.wishes.map((wish) => el('li', {}, richText(wish)))),
+    unlock);
+}
+
+function organizeScreen(group, people) {
+  const missing = people.filter((person) => !person.answered).map((person) => person.name);
+  return [
+    backButton(),
+    title(copy.organize.title),
+    el('p', {}, missing.length ? copy.organize.missing(missing) : copy.organize.allAnswered),
+    people.map((person, index) => personCard(group, person, index)),
+  ];
+}
