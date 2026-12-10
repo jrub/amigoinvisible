@@ -20,19 +20,28 @@ export function el(tag, attributes = {}, ...children) {
 }
 
 // External link that opens in a new tab and tells the other site nothing.
-export function link(href, text) {
+// With onOpen, a tap calls it instead of opening the link (to warn first).
+export function link(href, text, onOpen) {
   const url = safeUrl(href);
   if (!url) return document.createTextNode(text);
   const anchor = el('a', { target: '_blank', rel: 'noopener noreferrer nofollow' }, text);
   anchor.href = url;
+  if (onOpen) {
+    anchor.addEventListener('click', (event) => {
+      event.preventDefault();
+      onOpen(url);
+    });
+  }
   return anchor;
 }
 
 // A wish as text, with its http/https links made tappable.
-export function richText(text) {
+export function richText(text, onOpenLink) {
   const fragment = document.createDocumentFragment();
   for (const part of splitLinks(text)) {
-    fragment.append(part.type === 'link' ? link(part.href, part.value) : document.createTextNode(part.value));
+    fragment.append(part.type === 'link'
+      ? link(part.href, part.value, onOpenLink)
+      : document.createTextNode(part.value));
   }
   return fragment;
 }

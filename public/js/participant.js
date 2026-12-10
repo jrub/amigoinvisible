@@ -1,12 +1,13 @@
 // Participant screens: who are you, budget, wishes, and home.
-import { el, richText } from './dom.js';
+import { el } from './dom.js';
 import { copy } from './copy.js';
 import { request, OfflineError } from './api.js';
 import { phone } from './phone.js';
 import { deriveGroupKeys, encryptText, decryptText } from './crypto.js';
 import {
-  start, go, title, button, backButton, alertBox, busy, infoScreen, offlineScreen,
+  start, go, title, button, backButton, alertBox, busy, infoScreen, offlineScreen, wishList,
 } from './ui.js';
+import { confetti } from './confetti.js';
 import { openOrganizer } from './organizer.js';
 import { sameName } from './text.js';
 
@@ -211,21 +212,19 @@ async function sendAnswer(group, budget, wishes, alert) {
   }
 }
 
-function wishList(wishes) {
-  return el('ul', { class: 'wishes' }, wishes.map((wish) => el('li', {}, richText(wish))));
-}
-
-function gifteeSection(view) {
+// Whom you give to stands out above everything else; their wishes follow.
+function gifteeSections(view) {
   const { giftee, gifteeWishes } = view.me;
   let wishes;
   if (gifteeWishes === null) wishes = el('p', {}, copy.home.noWishes(giftee.name));
   else if (gifteeWishes === 'unreadable') wishes = el('p', {}, copy.home.unreadable);
-  else wishes = [el('h2', {}, copy.home.wishesOf(giftee.name)), wishList(gifteeWishes)];
-  return el('section', { class: 'card', tabindex: '-1' },
-    el('p', { class: 'label' }, copy.home.givesTo),
-    el('p', { class: 'giftee' }, giftee.name),
-    wishes,
-  );
+  else wishes = [el('h2', {}, copy.home.wishesOf(giftee.name)), wishList(gifteeWishes, giftee.name)];
+  return [
+    el('section', { class: 'card giftee-card', tabindex: '-1' },
+      el('p', { class: 'label' }, copy.home.givesTo),
+      el('p', { class: 'giftee' }, giftee.name)),
+    el('section', { class: 'card' }, wishes),
+  ];
 }
 
 // Three states: too few answers (no amounts, the server withholds them),
@@ -248,9 +247,10 @@ function rangeSection({ range }) {
 function home(group, view) {
   const { me } = view;
   const reveal = button(copy.home.reveal, () => {
-    const section = gifteeSection(view);
-    reveal.replaceWith(section);
-    section.focus();
+    const sections = gifteeSections(view);
+    reveal.replaceWith(...sections);
+    sections[0].focus();
+    confetti();
   });
   const edit = button(copy.home.edit, () => go(() => wishesStep(
     group, view, { min: me.answer.min, max: me.answer.max }, null,

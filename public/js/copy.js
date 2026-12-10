@@ -80,6 +80,14 @@ export const copy = {
     organize: 'Organizar',
   },
 
+  openLink: {
+    title: '¿Abrir este enlace?',
+    goesTo: 'Lleva a',
+    warning: (author) => `Lo ha escrito ${author}. Ábrelo solo si te fías: algunos enlaces llevan a páginas engañosas.`,
+    open: 'Abrir',
+    cancel: 'Cancelar',
+  },
+
   siteKey: {
     title: 'Clave del sitio',
     body: 'Para crear u organizar un grupo necesitas la clave de este sitio.',

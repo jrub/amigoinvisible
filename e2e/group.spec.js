@@ -200,13 +200,37 @@ test('an attack inside a wish shows as text and never runs', async ({ browser, r
   const page = phones.Ana;
   await page.reload(); // the others answered after Ana
   await giftee(page);
-  await expect(page.locator('.giftee + h2 + .wishes li').first()).toHaveText(attack);
+  await expect(page.locator('.wishes li').first()).toHaveText(attack);
   expect(await page.evaluate(() => window.hacked)).toBeUndefined();
   await expect(page.locator('.wishes img')).toHaveCount(0);
   const links = page.locator('.wishes a');
   await expect(links).toHaveCount(1);
   await expect(links).toHaveAttribute('href', 'https://example.com/regalo');
   await expect(links).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+});
+
+test('a link in a wish asks first, naming the site and who wrote it', async ({ browser, request }, testInfo) => {
+  const people = ['Ana', 'Luis', 'Pepe'];
+  const secret = await createGroup(request, { people });
+  const phones = {};
+  for (const name of people) {
+    phones[name] = await newPhone(browser, testInfo);
+    await claim(phones[name], secret, name);
+    await answer(phones[name], { wishes: ['Este: https://www.example.com/regalo'] });
+  }
+  const page = phones.Ana;
+  await page.reload();
+  const author = await giftee(page);
+  await page.locator('.wishes a').click();
+  const dialog = page.getByRole('dialog', { name: '¿Abrir este enlace?' });
+  await expect(dialog).toContainText('Lleva a example.com.');
+  await expect(dialog).toContainText(`Lo ha escrito ${author}.`);
+  const open = dialog.getByRole('link', { name: 'Abrir' });
+  await expect(open).toHaveAttribute('href', 'https://www.example.com/regalo');
+  await expect(open).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(page.context().pages()).toHaveLength(1);
 });
 
 test('one phone can be in two groups as different people', async ({ page, request }) => {

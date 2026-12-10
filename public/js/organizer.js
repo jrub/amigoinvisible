@@ -1,5 +1,5 @@
 // Organizer screens: site key, create a group, review, share, organize.
-import { el, richText } from './dom.js';
+import { el } from './dom.js';
 import { copy } from './copy.js';
 import { request } from './api.js';
 import { phone } from './phone.js';
@@ -7,7 +7,7 @@ import { newSecret, deriveGroupKeys, decryptText } from './crypto.js';
 import { copyText, whatsappButton } from './share.js';
 import { sameName } from './text.js';
 import {
-  start, go, refresh, title, button, backButton, alertBox, busy, offlineScreen,
+  start, go, refresh, title, button, backButton, alertBox, busy, offlineScreen, wishList,
 } from './ui.js';
 
 // Asks for the site key in a modal dialog over the current screen, checks it
@@ -316,7 +316,7 @@ function personCard(group, person, index) {
   return el('section', { class: 'card' },
     el('h2', {}, person.name),
     el('p', { class: 'note' }, status),
-    person.wishes && el('ul', { class: 'wishes' }, person.wishes.map((wish) => el('li', {}, richText(wish)))),
+    person.wishes && wishList(person.wishes, person.name),
     unlock);
 }
 

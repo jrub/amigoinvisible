@@ -1,6 +1,6 @@
 // Screens, navigation and the few building blocks every screen uses.
 // Each step is a history entry, so the phone's back button goes one step back.
-import { el, replaceContent } from './dom.js';
+import { el, link, richText, replaceContent } from './dom.js';
 import { copy } from './copy.js';
 
 let screens = [];
@@ -75,6 +75,40 @@ export async function busy(node, label, action) {
     node.disabled = false;
     node.textContent = original;
   }
+}
+
+// A modal dialog over the current screen. actions(close) returns its buttons.
+let modals = 0;
+export function modal(heading, content, actions) {
+  const id = `modal-${++modals}`;
+  const dialog = el('dialog', { 'aria-labelledby': id });
+  const close = () => dialog.close();
+  dialog.append(el('h2', { id }, heading), ...[content].flat(), el('div', { class: 'stack' }, actions(close)));
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+  return dialog;
+}
+
+// Before leaving for a link someone else wrote: where it goes and who wrote
+// it. The site name is what gives a deceptive link away.
+function confirmLink(url, author) {
+  const site = new URL(url).hostname.replace(/^www\./, '');
+  modal(copy.openLink.title, [
+    el('p', {}, copy.openLink.goesTo, ' ', el('strong', {}, site), '.'),
+    el('p', {}, copy.openLink.warning(author)),
+  ], (close) => {
+    const open = link(url, copy.openLink.open);
+    open.className = 'button primary';
+    open.addEventListener('click', close);
+    return [open, button(copy.openLink.cancel, close, { variant: 'secondary' })];
+  });
+}
+
+// Someone's wishes, one per block, with their links behind a warning.
+export function wishList(wishes, author) {
+  return el('ul', { class: 'wishes' },
+    wishes.map((wish) => el('li', {}, richText(wish, (url) => confirmLink(url, author)))));
 }
 
 export function infoScreen(texts, ...actions) {

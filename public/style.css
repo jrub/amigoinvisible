@@ -1,6 +1,7 @@
 /* "Sober Christmas": cream paper, fir green, a touch of burgundy.
    Phone-first, big and calm. Every text/background pair meets WCAG AAA
-   (7:1) in light and dark mode. System fonts only, no animations. */
+   (7:1) in light and dark mode. System fonts only. Motion is limited to the
+   loader and the confetti, and both respect prefers-reduced-motion. */
 
 :root {
   color-scheme: light dark;
@@ -263,17 +264,67 @@ fieldset {
   color: var(--accent);
 }
 
+.giftee-card {
+  text-align: center;
+  color: var(--on-primary);
+  background: var(--primary);
+  padding: 1.5rem 1rem;
+}
+
+.giftee-card .label {
+  color: var(--on-primary);
+}
+
+.giftee-card .giftee {
+  font-size: 2.4rem;
+  margin: 0.2rem 0 0;
+  color: var(--on-primary);
+}
+
+/* One wish per block, separated by a thin line. */
 .wishes {
-  padding-left: 1.2rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
 }
 
 .wishes li {
-  margin-bottom: 0.5rem;
+  padding: 0.6rem 0;
   overflow-wrap: anywhere;
 }
 
-.wishes li::marker {
-  color: var(--accent);
+.wishes li + li {
+  border-top: 0.06rem solid var(--muted);
+}
+
+.wishes li:last-child {
+  padding-bottom: 0;
+}
+
+/* Confetti: pieces fall from the top, drifting and spinning. */
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti span {
+  position: absolute;
+  top: -1.5rem;
+  left: var(--x);
+  width: 0.45rem;
+  height: 0.8rem;
+  background: var(--color);
+  border-radius: 0.1rem;
+  animation: confetti-fall var(--duration) var(--delay) cubic-bezier(0.25, 0.6, 0.5, 1) forwards;
+}
+
+@keyframes confetti-fall {
+  to {
+    transform: translate3d(var(--drift), 110vh, 0) rotate(var(--spin));
+  }
 }
 
 /* Couples: tap two names to pair them. */
