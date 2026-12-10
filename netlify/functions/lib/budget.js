@@ -9,10 +9,16 @@ export function median(values) {
     : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
+// Below this many answers the range is withheld: with one answer it is just
+// your own, and with two you could work out the other person's budget.
+export const MIN_ANSWERS = 3;
+
 // budgets: array of [min, max] pairs, one per person who has answered.
-// Returns null when nobody has answered yet.
+// Returns null when nobody has answered yet, and only the count while there
+// are too few answers to show the range.
 export function budgetRange(budgets, total) {
   if (budgets.length === 0) return null;
+  if (budgets.length < MIN_ANSWERS) return { answered: budgets.length, total };
   return {
     min: Math.round(median(budgets.map(([min]) => min))),
     max: Math.round(median(budgets.map(([, max]) => max))),

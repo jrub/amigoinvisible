@@ -19,6 +19,11 @@ test('one extreme answer does not move the range much', () => {
   assert.deepEqual([range.min, range.max], [20, 30]);
 });
 
+test('fewer than three answers give only the count, never the amounts', () => {
+  assert.deepEqual(budgetRange([[10, 20]], 6), { answered: 1, total: 6 });
+  assert.deepEqual(budgetRange([[10, 20], [30, 40]], 6), { answered: 2, total: 6 });
+});
+
 test('no answers yet gives no range', () => {
   assert.equal(budgetRange([], 6), null);
 });

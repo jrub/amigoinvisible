@@ -50,7 +50,7 @@ test('before answering you see neither your draw nor the range', async () => {
   assert.equal(view.body.me.range, undefined);
 });
 
-test('after answering you see whom you give to and the range so far', async () => {
+test('after answering you see whom you give to and how many have answered', async () => {
   const { call, link, store } = await groupWithLink();
   const pairs = await store.get(`groups/${link.id}/draw`);
   const ana = await join(call, link, 2);
@@ -59,7 +59,7 @@ test('after answering you see whom you give to and the range so far', async () =
   const view = await read(call, link, ana);
   assert.equal(view.body.me.giftee.name, pairs.Ana);
   assert.equal(view.body.me.giftee.wishes, null, 'giftee has not answered yet');
-  assert.deepEqual(view.body.me.range, { min: 20, max: 40, answered: 1, total: 5 });
+  assert.deepEqual(view.body.me.range, { answered: 1, total: 5 }, 'too few answers to show amounts');
   assert.deepEqual(view.body.me.answer, { min: 20, max: 40, wishes: ENCRYPTED_WISHES });
 });
 

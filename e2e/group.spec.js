@@ -62,6 +62,9 @@ test('the whole family answers: everyone gives once, nobody to themselves, the c
       phones[name] = await newPhone(browser, testInfo);
       await claim(phones[name], secret, name);
       await answer(phones[name], { wishes: [`Regalo para ${name}`] });
+      if (name === FAMILY[2]) {
+        await expect(phones[name].getByText(/^Provisional: van 3 de 5 respuestas\./)).toBeVisible();
+      }
     }
     // Everyone has answered: each one now sees their giftee and their wishes.
     const pairs = {};
@@ -69,7 +72,7 @@ test('the whole family answers: everyone gives once, nobody to themselves, the c
       await phones[name].reload();
       pairs[name] = await giftee(phones[name]);
       await expect(phones[name].getByText(`Regalo para ${pairs[name]}`)).toBeVisible();
-      await expect(phones[name].getByText('Ya han respondido todos.')).toBeVisible();
+      await expect(phones[name].getByText(/^Ya han contestado todos\./)).toBeVisible();
     }
     expect(Object.values(pairs).sort()).toEqual([...FAMILY].sort());
     for (const [giver, receiver] of Object.entries(pairs)) expect(receiver).not.toBe(giver);
@@ -83,8 +86,8 @@ test('the range is hidden until you enter your own budget, then shows its basis'
     const first = await newPhone(browser, testInfo);
     await claim(first, secret, 'Ana');
     await answer(first, { min: '10', max: '30' });
-    await expect(first.getByText('Entre 10 y 30 €')).toBeVisible();
-    await expect(first.getByText('Van 1 de 5 respuestas. Puede cambiar.')).toBeVisible();
+    await expect(first.getByText('Se verá cuando hayan contestado al menos 3 personas. Van 1 de 5.')).toBeVisible();
+    await expect(first.getByText(/€$/)).toHaveCount(0);
 
     const second = await newPhone(browser, testInfo);
     await claim(second, secret, 'Luis');

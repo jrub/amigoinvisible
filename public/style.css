@@ -259,6 +259,10 @@ fieldset {
   overflow-wrap: anywhere;
 }
 
+.range.provisional {
+  color: var(--accent);
+}
+
 .wishes {
   padding-left: 1.2rem;
 }

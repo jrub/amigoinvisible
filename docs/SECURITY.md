@@ -23,6 +23,7 @@ Browsers never send the part of a URL after `#`, so the secret is not in server 
 - **Wishes are unreadable on the server.** Netlify and the deployment owner see only ciphertext.
 - **Nobody sees who gives to whom through the app**, including the organizer. A participant only ever receives their own result, and only after entering their own budget.
 - **The range cannot bias anyone's budget:** the server only returns it to people who have answered.
+- **The range does not reveal anyone's budget:** the server returns the amounts only once at least 3 people have answered.
 - **Guessing a group id is useless** without the membership proof.
 - **The draw is checked independently** before it is saved: everyone gives once and receives once, nobody gives to themselves, no couple is paired. Otherwise nothing is saved.
 - **Content from other people never runs as code.** Text is inserted only as text nodes; a test fails if the page code uses `innerHTML` or similar. Only `http`/`https` links become tappable, opened with `rel="noopener noreferrer nofollow"`.

@@ -23,7 +23,8 @@
 6. The budget range is never shown to someone who has not entered their own budget, so it cannot bias their answer.
    - It goes from the median of the minimums to the median of the maximums, shown in whole euros.
    - It is guidance, not an obligation.
-   - Until everyone has answered it shows its basis: "Van 5 de 8 respuestas".
+   - It needs at least 3 answers: with one it is just your own budget, and with two you could work out the other person's. Until then only the count is shown, and the server withholds the amounts.
+   - Until everyone has answered it is marked provisional (burgundy) with its basis: "Van 5 de 8 respuestas". Once everyone has, it is final (green).
 7. You can change your wishes any time. Whoever gives to you sees the change the next time they open the link.
 8. The organizer can see who has not answered and everyone's wishes, and can unlock a person whose phone no longer recognizes them. They cannot see in the app who gives to whom. The organizer can also take part as a participant.
 9. Organizer powers, and creating groups, require the **site key**, a password set by whoever deploys the app.

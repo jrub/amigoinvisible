@@ -226,13 +226,20 @@ function gifteeSection(view) {
   );
 }
 
+// Three states: too few answers (no amounts, the server withholds them),
+// provisional (burgundy) and final once everyone has answered (green).
 function rangeSection({ range }) {
+  const { answered, total } = range;
+  if (range.min === undefined) {
+    return el('section', { class: 'card' },
+      el('h2', {}, copy.home.range),
+      el('p', {}, copy.home.tooFew(answered, total)));
+  }
+  const final = answered === total;
   return el('section', { class: 'card' },
     el('h2', {}, copy.home.range),
-    el('p', { class: 'range' }, copy.home.rangeValue(range.min, range.max)),
-    el('p', {}, range.answered < range.total
-      ? copy.home.partial(range.answered, range.total)
-      : copy.home.complete),
+    el('p', { class: final ? 'range' : 'range provisional' }, copy.home.rangeValue(range.min, range.max)),
+    el('p', {}, final ? copy.home.complete : copy.home.partial(answered, total)),
   );
 }
 
