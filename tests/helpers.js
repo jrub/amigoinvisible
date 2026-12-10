@@ -42,3 +42,21 @@ export async function createGroup(call, link, overrides = {}) {
     },
   });
 }
+
+// Claims a name the way a phone does; returns the headers that phone sends.
+export async function join(call, link, person) {
+  const result = await call('POST', `/api/groups/${link.id}/claim`, {
+    headers: { 'x-proof': link.proof },
+    body: { person },
+  });
+  return { 'x-proof': link.proof, 'x-person': String(person), 'x-pass': result.body?.pass };
+}
+
+export const ENCRYPTED_WISHES = 'A'.repeat(40);
+
+export function answer(call, link, phone, budget = [20, 40], wishes = ENCRYPTED_WISHES) {
+  return call('PUT', `/api/groups/${link.id}/answer`, {
+    headers: phone,
+    body: { min: budget[0], max: budget[1], wishes },
+  });
+}

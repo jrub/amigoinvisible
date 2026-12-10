@@ -5,17 +5,23 @@
 // Store layout for a group <id>:
 //   groups/<id>/settings   name, organizer, people, couples, proof fingerprint
 //   groups/<id>/draw       who gives to whom, by name (kept apart on purpose)
+//   groups/<id>/claim/<n>  fingerprint of person n's pass
+//   groups/<id>/answer/<n> person n's budget (readable) and wishes (encrypted)
 import { draw, isValidDraw } from './draw.js';
-import { fingerprint, matches } from './auth.js';
+import { budgetRange, isValidBudget } from './budget.js';
+import { fingerprint, matches, newPass } from './auth.js';
 
 const MAX_BODY = 16 * 1024;
 const ID_PATTERN = /^[A-Za-z0-9_-]{22}$/;
 const PROOF_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+const ENCRYPTED_PATTERN = /^[A-Za-z0-9_-]{20,6000}$/;
 
 const keys = {
   settings: (id) => `groups/${id}/settings`,
   draw: (id) => `groups/${id}/draw`,
+  claim: (id, person) => `groups/${id}/claim/${person}`,
+  answer: (id, person) => `groups/${id}/answer/${person}`,
 };
 
 class HttpError extends Error {
@@ -126,9 +132,114 @@ export function createApi({ store, siteKey, random }) {
     return json(201, { ok: true });
   }
 
+  // Every group request must prove it comes from someone with the link.
+  async function loadGroup(request, id) {
+    const settings = await store.get(keys.settings(id));
+    if (!settings) throw new HttpError(404, 'not-found');
+    if (!(await matches(request.headers.get('x-proof'), settings.proofFingerprint))) {
+      throw new HttpError(403, 'proof');
+    }
+    return settings;
+  }
+
+  function personIndex(value, settings) {
+    const person = Number(value);
+    if (!Number.isInteger(person) || person < 0 || person >= settings.people.length) {
+      throw new HttpError(400, 'invalid', { field: 'person' });
+    }
+    return person;
+  }
+
+  // Who is asking: their number, null if anonymous, or -1 if the pass is
+  // not valid (for example after the organizer unlocked their name).
+  async function identify(request, id, settings) {
+    const header = request.headers.get('x-person');
+    if (header === null) return null;
+    const person = personIndex(header, settings);
+    const claim = await store.get(keys.claim(id, person));
+    const valid = claim && await matches(request.headers.get('x-pass'), claim.passFingerprint);
+    return valid ? person : -1;
+  }
+
+  async function claimedPeople(id) {
+    const claimKeys = await store.list(`groups/${id}/claim/`);
+    return new Set(claimKeys.map((key) => Number(key.split('/').pop())));
+  }
+
+  const loadAnswers = (id, settings) =>
+    Promise.all(settings.people.map((_, person) => store.get(keys.answer(id, person))));
+
+  async function readGroup(request, id) {
+    const settings = await loadGroup(request, id);
+    const claimed = await claimedPeople(id);
+    const view = {
+      name: settings.name,
+      organizer: settings.organizer,
+      people: settings.people.map((name, person) => ({ name, joined: claimed.has(person) })),
+      me: null,
+    };
+    const person = await identify(request, id, settings);
+    if (person === -1) return json(200, { ...view, passRejected: true });
+    if (person === null) return json(200, view);
+
+    const answers = await loadAnswers(id, settings);
+    const mine = answers[person];
+    view.me = {
+      person,
+      name: settings.people[person],
+      answer: mine && { min: mine.min, max: mine.max, wishes: mine.wishes },
+    };
+    // Whom you give to, and the range, only after you have answered: the
+    // range must never bias your own budget.
+    if (mine) {
+      const pairs = await store.get(keys.draw(id));
+      const gifteeName = pairs[settings.people[person]];
+      const giftee = settings.people.indexOf(gifteeName);
+      view.me.giftee = { name: gifteeName, wishes: answers[giftee]?.wishes ?? null };
+      const budgets = answers.filter(Boolean).map((answer) => [answer.min, answer.max]);
+      view.me.range = budgetRange(budgets, settings.people.length);
+    }
+    return json(200, view);
+  }
+
+  async function claimName(request, id) {
+    const settings = await loadGroup(request, id);
+    const person = personIndex((await readBody(request)).person, settings);
+    if (await store.get(keys.claim(id, person))) throw new HttpError(409, 'taken');
+    const pass = newPass();
+    await store.set(keys.claim(id, person), {
+      name: settings.people[person],
+      passFingerprint: await fingerprint(pass),
+      claimedAt: new Date().toISOString(),
+    });
+    return json(201, { person, pass });
+  }
+
+  async function saveAnswer(request, id) {
+    const settings = await loadGroup(request, id);
+    const person = await identify(request, id, settings);
+    if (person === null || person === -1) throw new HttpError(403, 'pass');
+    const { min, max, wishes } = await readBody(request);
+    if (!isValidBudget(min, max)) throw new HttpError(400, 'invalid', { field: 'budget' });
+    if (typeof wishes !== 'string' || !ENCRYPTED_PATTERN.test(wishes)) {
+      throw new HttpError(400, 'invalid', { field: 'wishes' });
+    }
+    await store.set(keys.answer(id, person), {
+      name: settings.people[person],
+      min,
+      max,
+      wishes,
+      updatedAt: new Date().toISOString(),
+    });
+    return json(204, null);
+  }
+
   const routes = [
     ['POST', /^\/api\/site-key$/, checkSiteKey],
     ['POST', /^\/api\/groups$/, createGroup],
+    ['GET', /^\/api\/groups\/([A-Za-z0-9_-]{22})$/, readGroup],
+    ['POST', /^\/api\/groups\/([A-Za-z0-9_-]{22})\/claim$/, claimName],
+    ['PUT', /^\/api\/groups\/([A-Za-z0-9_-]{22})\/answer$/, saveAnswer],
   ];
 
   return async function handle(request) {
