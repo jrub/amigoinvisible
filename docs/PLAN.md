@@ -86,7 +86,7 @@ Participant:
    - footer: "Este móvil te recordará cada vez que abras el enlace."
 
 Organizer:
-- **Crear.** A native `<dialog>` asks for the site key over the creation form, which stays visible behind a translucent backdrop. Escape does not close it, and the backdrop becomes opaque for people who ask for reduced transparency. Form: group name (1–40 characters), organizer's name, participants, couples. Validated in the page and on the server.
+- **Crear.** A native `<dialog>` asks for the site key over the creation form, which stays visible behind a translucent backdrop. Escape does not close it, and the backdrop becomes opaque for people who ask for reduced transparency. Form: group name (1–40 characters), organizer's name, "Yo también participo", participants (a text box, one name per line, so compound names work), couples (tap two names to pair them; pairs show as tags with ×). Validated in the page and on the server.
 - **Revisar.** A summary of names and couples. "Crear el grupo" or "Corregir".
 - **Creado.** The full link is visible, with a big "Copiar enlace" button and a "Enviar por WhatsApp" button. Then the organizer continues as a participant if they take part.
 - **Organizar.** Opened from the group link with the site key: who is missing, everyone's wishes, unlock a person.
@@ -141,7 +141,7 @@ You cannot rehearse with the family, so the tests simulate it.
      - decimals and other invalid budgets are rejected;
      - oversized requests are rejected.
    - **Security:** attack payloads stay plain text; a guard test fails if the page code uses `innerHTML` or similar.
-2. **End-to-end tests** (Playwright, development-only dependency, run with `npm run e2e` against the Netlify deploy preview). Each simulated person is a separate browser with its own storage, like a separate phone, with Android (Chromium) and iPhone (WebKit) profiles:
+2. **End-to-end tests** (Playwright, development-only dependency). `npm run e2e` runs them against a local test server that mirrors Netlify with an in-memory store; with `BASE_URL` and `CREATE_KEY` they run against a deploy preview. Each simulated person is a separate browser with its own storage, like a separate phone, with Android (Chromium) and iPhone (WebKit) profiles:
    - **Full flow:** create a group of 5 with one couple; everyone joins and answers; collecting what each one sees proves the draw is complete, nobody gives to themselves and the couple is respected.
    - **Range:** hidden until you enter your own budget; the count updates.
    - **Recognition:**
@@ -170,7 +170,7 @@ You cannot rehearse with the family, so the tests simulate it.
   - In Netlify, add it as the site's custom domain. At the DNS provider, add a CNAME from `amigoinvisible` to the site's `*.netlify.app` address (automatic with Netlify DNS). HTTPS is issued automatically.
   - Anyone who forks the repo picks their own subdomain the same way; the README explains it step by step.
 - **Environment variables**: `CREATE_KEY` (the site key), set separately for production and deploy previews. Previews and production use separate storage.
-- **Deleting data**: no button in the app. The docs explain how to list and delete groups with the Netlify CLI or dashboard. The exact commands get checked against Netlify's docs before they are written.
+- **Deleting data**: no button in the app. `docs/SECURITY.md` explains how to browse data in the Netlify dashboard and list, read and delete keys with the Netlify CLI (one key at a time).
 - **Security headers** (`netlify.toml`):
   - strict Content Security Policy: only the site's own files and its own API;
   - no referrer;
@@ -178,39 +178,49 @@ You cannot rehearse with the family, so the tests simulate it.
   - restrictive permissions;
   - `noindex`.
 - No third-party resources, cookies or analytics.
+- **Look**: "sober Christmas": cream background, fir green buttons, burgundy details, white cards, a small gift icon. AAA contrast in light and dark mode; system fonts only.
 
 ## Files
 
 ```
-README.md          what it is ("amigo invisible" for families and friends, self-hosted, not a SaaS), setup, subdomain, CREATE_KEY, tests
-docs/PLAN.md       this plan
-docs/SECURITY.md   threat model; checking, listing and deleting data in Netlify
-package.json       "type": "module"; scripts test and e2e; dependency @netlify/blobs (server only); dev dependency @playwright/test
-netlify.toml       publish dir, functions, headers
-public/            index.html · style.css · js/ (app, crypto, api, text, dom, share)
-netlify/functions/ api.mjs · lib/ (draw, budget, store, auth)
-tests/             unit and API tests
-e2e/               Playwright tests
+README.md            what it is, tests, deploy steps (Netlify, CREATE_KEY, subdomain)
+docs/PLAN.md         this plan
+docs/SECURITY.md     threat model; checking, listing and deleting data in Netlify
+package.json         scripts test and e2e; dependency @netlify/blobs (server only); dev dependency @playwright/test
+netlify.toml         publish dir, functions dir, security headers
+playwright.config.js Android (Chromium) and iPhone (WebKit) profiles; local server or BASE_URL
+
+public/
+  index.html         page shell, CSP meta, neutral preview title
+  style.css          the whole look
+  favicon.svg        gift icon
+  js/app.js          entry point: routes by the part of the link after "#"
+  js/copy.js         every interface text, in one place
+  js/ui.js           navigation (one history step per screen) and shared building blocks
+  js/participant.js  who are you, confirm, budget, wishes, home
+  js/organizer.js    site key dialog, create, review, share, organize
+  js/crypto.js       group secret → group id, membership proof, wishes key; AES-GCM
+  js/api.js          calls to our API
+  js/phone.js        what the phone remembers: passes, drafts, site key for the tab
+  js/text.js         splits wishes into text and http/https links
+  js/dom.js          builds the page with text nodes only, never HTML strings
+  js/share.js        copy link, send through WhatsApp
+
+netlify/functions/
+  api.mjs            Netlify entry point: Blobs store per deploy context, CREATE_KEY
+  lib/handler.js     the API: routes and access rules
+  lib/draw.js        the draw, feasibility diagnosis and independent check
+  lib/budget.js      medians and budget validation
+  lib/auth.js        fingerprints, constant-time comparison, personal passes
+  lib/store.js       Netlify Blobs adapter and in-memory store for tests
+
+tests/               unit and API tests (node --test)
+e2e/                 end-to-end tests, helpers and the local test server (server.mjs)
 ```
 
-## Commits (branch `plan`, then `feature/app`)
+## Implementation
 
-1. Replace the local plan commit with this plan
-2. Add package.json, netlify.toml with headers, README
-3. Add budget range with tests
-4. Add draw with exclusions and result check, with tests
-5. Add client encryption with tests
-6. Add group creation API with site key
-7. Add join, answer and read API with access rules
-8. Add organizer API (missing people, wishes, unlock)
-9. Add safe rendering helpers with security tests
-10. Add page shell and styles
-11. Add organizer creation screen
-12. Add participant join and answer flow
-13. Add participant home
-14. Add organizer screen
-15. Add end-to-end tests
-16. Add deploy, subdomain and data docs
+Done on branch `feature/app`, in small commits that follow this plan (`git log` has the detail). Changes agreed during implementation: the "sober Christmas" look, couples by tapping two names, budget checked on "Siguiente" without altering what was typed, and the organizer told to unlock themselves when their own name is taken.
 
 ## Out of scope
 
