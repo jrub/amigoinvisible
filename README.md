@@ -29,4 +29,12 @@ BASE_URL=https://deploy-preview-1--your-site.netlify.app CREATE_KEY=the-preview-
 
 ## Deploy your own
 
-Setup and data management are in [docs/DEPLOY.md](docs/DEPLOY.md).
+1. **Fork this repository** and create a new site in Netlify from it. No build command is needed: Netlify serves `public/` and deploys the function in `netlify/functions/` (settings in `netlify.toml`).
+2. **Set the site key.** In Netlify: Site configuration → Environment variables → `CREATE_KEY`. Use a long random value and keep it in your password manager; you need it to create and organize groups. Set a different value for deploy previews if you test there. Without `CREATE_KEY`, nobody can create groups.
+3. **Choose your subdomain.** The code never contains a domain: it builds links from the address it is opened at.
+   - In Netlify: Domain management → Add a domain, for example `amigoinvisible.example.com`.
+   - If your domain uses Netlify DNS, that is all. Otherwise, add a CNAME record at your DNS provider from `amigoinvisible` to your site's `*.netlify.app` address.
+   - HTTPS is issued automatically.
+4. **Create a group** at `https://<your subdomain>/#crear` and share the link it gives you.
+
+Checking, listing and deleting stored data: [docs/SECURITY.md](docs/SECURITY.md#checking-and-deleting-data).
