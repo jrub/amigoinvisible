@@ -1,0 +1,150 @@
+// Every text the app shows, in one place so it can be reviewed and changed
+// without touching the screens. Names come from the group, never hardcoded.
+
+const list = (names) => new Intl.ListFormat('es', { type: 'conjunction' }).format(names);
+
+export const copy = {
+  loading: 'Cargando…',
+
+  noLink: {
+    title: 'Amigo invisible',
+    body: 'Para entrar necesitas el enlace que te han enviado.',
+    create: 'Crear un grupo',
+  },
+  brokenLink: {
+    title: 'Este enlace no funciona',
+    body: 'Puede que se haya copiado incompleto. Pide que te lo reenvíen.',
+  },
+  groupGone: {
+    title: 'Este grupo ya no existe',
+    body: 'Pide a quien organiza un enlace nuevo.',
+  },
+  offline: {
+    title: 'No hay conexión',
+    body: 'Comprueba que tienes internet e inténtalo otra vez.',
+    retry: 'Intentar otra vez',
+  },
+  error: {
+    title: 'Algo ha fallado',
+    body: 'Cierra esta página y vuelve a abrir el enlace. Si sigue sin funcionar, prueba con otro navegador.',
+  },
+  back: 'Atrás',
+
+  whoAreYou: {
+    title: '¿Quién eres?',
+    taken: 'ya ha entrado',
+  },
+  confirm: {
+    title: (name) => `¿Eres ${name}?`,
+    yes: 'Sí',
+    no: 'No',
+  },
+  taken: {
+    title: (name) => `${name} ya ha entrado desde otro móvil`,
+    body: (name, organizer) => `Si eres ${name}, pide a ${organizer} que te desbloquee y vuelve a abrir el enlace.`,
+    bodyOrganizer: (name) => `Si eres ${name}, entra en Organizar y desbloquéate.`,
+  },
+  step: (number, total) => `Paso ${number} de ${total}`,
+  budget: {
+    title: '¿Qué rango de dinero crees que deberíamos poner para el regalo?',
+    min: 'Mínimo (€)',
+    max: 'Máximo (€)',
+    next: 'Siguiente',
+    missing: 'Escribe el mínimo y el máximo.',
+    wholeEuros: 'Solo números enteros, sin céntimos.',
+    inverted: 'El mínimo no puede ser mayor que el máximo.',
+  },
+  wishes: {
+    title: '¿Qué te gustaría que te regalaran?',
+    label: (number) => `Deseo ${number}`,
+    hint: 'Si quieres, pega un enlace.',
+    add: 'Añadir otro deseo',
+    send: 'Enviar',
+    sending: 'Enviando…',
+    missing: 'Escribe al menos un deseo.',
+    failed: 'No se ha podido enviar. Inténtalo otra vez.',
+  },
+  home: {
+    greeting: (name) => `Hola, ${name}`,
+    reveal: 'Ver a quién le regalas',
+    givesTo: 'Le regalas a',
+    wishesOf: (name) => `Lo que le gustaría a ${name}:`,
+    noWishes: (name) => `${name} todavía no ha compartido sus deseos. Vuelve más tarde.`,
+    unreadable: 'No se han podido leer los deseos.',
+    range: 'Precio orientativo',
+    rangeValue: (min, max) => (min === max ? `${min} €` : `Entre ${min} y ${max} €`),
+    partial: (answered, total) => `Van ${answered} de ${total} respuestas. Puede cambiar.`,
+    complete: 'Ya han respondido todos.',
+    edit: 'Cambiar mis deseos',
+    footer: 'Este móvil te recordará cada vez que abras el enlace.',
+    organize: 'Organizar',
+  },
+
+  siteKey: {
+    title: 'Clave del sitio',
+    body: 'Para crear u organizar un grupo necesitas la clave de este sitio.',
+    label: 'Clave',
+    enter: 'Entrar',
+    wrong: 'La clave no es correcta.',
+    cancel: 'Volver',
+  },
+  create: {
+    title: 'Crear un amigo invisible',
+    groupName: 'Nombre del grupo',
+    groupNameHint: 'Por ejemplo: Familia 2026',
+    yourName: 'Tu nombre',
+    takePart: 'Yo también participo',
+    people: 'Participantes',
+    peopleHint: 'Un nombre por línea.',
+    couples: 'Parejas que no se regalan entre sí',
+    couplesHint: 'Opcional.',
+    first: 'Persona',
+    second: 'Su pareja',
+    addCouple: 'Añadir pareja',
+    remove: 'Quitar',
+    review: 'Revisar',
+    errors: {
+      groupName: 'Escribe el nombre del grupo (hasta 40 caracteres).',
+      yourName: 'Escribe tu nombre (hasta 30 caracteres).',
+      tooFew: 'Hacen falta al menos 3 participantes.',
+      tooMany: 'Como mucho, 30 participantes.',
+      tooLong: 'Cada nombre puede tener hasta 30 caracteres.',
+      duplicate: (name) => `${name} está repetido. Si hay dos personas con el mismo nombre, añade una inicial.`,
+      sameCouple: 'Elige dos personas distintas.',
+    },
+  },
+  review: {
+    title: 'Revisa el grupo',
+    organizer: 'Organiza',
+    people: 'Participantes',
+    couples: 'Parejas',
+    noCouples: 'Ninguna',
+    create: 'Crear el grupo',
+    creating: 'Creando…',
+    fix: 'Corregir',
+    impossible: (stuck, options) => (options.length === 0
+      ? `${list(stuck)} no ${stuck.length === 1 ? 'puede' : 'pueden'} regalar a nadie. Quita alguna pareja.`
+      : `${list(stuck)} solo ${stuck.length === 1 ? 'puede' : 'pueden'} regalar a ${list(options)}: no hay opciones suficientes. Quita alguna pareja.`),
+    failed: 'No se ha podido crear el grupo. Inténtalo otra vez.',
+  },
+  created: {
+    title: 'Grupo creado',
+    body: 'Comparte este enlace en el grupo de WhatsApp. Es el mismo para todos.',
+    copy: 'Copiar enlace',
+    copied: 'Enlace copiado',
+    copyByHand: 'Mantén pulsado el enlace para copiarlo.',
+    whatsapp: 'Enviar por WhatsApp',
+    message: (name, link) => `Amigo invisible «${name}». Entra aquí y elige tu nombre: ${link}`,
+    goToGroup: 'Ir al grupo',
+  },
+  organize: {
+    title: 'Organizar',
+    missing: (names) => `Faltan por responder: ${list(names)}.`,
+    allAnswered: 'Han respondido todos.',
+    answered: 'Ha respondido',
+    joined: 'Ha entrado, sin responder',
+    notJoined: 'No ha entrado',
+    unlock: (name) => `Desbloquear a ${name}`,
+    unlockConfirm: (name) => `¿Desbloquear a ${name}? Tendrá que volver a tocar su nombre.`,
+  },
+};

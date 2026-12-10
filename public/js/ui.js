@@ -1,0 +1,86 @@
+// Screens, navigation and the few building blocks every screen uses.
+// Each step is a history entry, so the phone's back button goes one step back.
+import { el, replaceContent } from './dom.js';
+import { copy } from './copy.js';
+
+let screens = [];
+let depth = 0;
+
+function render(build) {
+  const app = document.getElementById('app');
+  replaceContent(app, build());
+  window.scrollTo(0, 0);
+  // Move focus to the new title, so screen readers announce the new screen.
+  app.querySelector('h1')?.focus();
+}
+
+// Starts a new flow: forgets earlier steps (e.g. after sending an answer).
+export function start(build) {
+  screens = [build];
+  depth = 0;
+  history.replaceState({ depth }, '');
+  render(build);
+}
+
+export function go(build) {
+  depth += 1;
+  screens.length = depth;
+  screens[depth] = build;
+  history.pushState({ depth }, '');
+  render(build);
+}
+
+// Rebuilds the current step with fresh data.
+export function refresh(build) {
+  screens[depth] = build;
+  render(build);
+}
+
+window.addEventListener('popstate', (event) => {
+  const target = event.state?.depth;
+  if (typeof target === 'number' && screens[target]) {
+    depth = target;
+    render(screens[target]);
+  }
+});
+
+export const title = (text) => el('h1', { tabindex: '-1' }, text);
+
+export function button(label, onClick, { variant = 'primary', type = 'button' } = {}) {
+  const node = el('button', { type, class: `button ${variant}` }, label);
+  if (onClick) node.addEventListener('click', onClick);
+  return node;
+}
+
+export const backButton = () => button(copy.back, () => history.back(), { variant: 'back' });
+
+// role="alert" makes screen readers read the message as soon as it appears.
+export function alertBox() {
+  const box = el('p', { class: 'alert', role: 'alert', hidden: true });
+  return {
+    node: box,
+    show(text) { box.textContent = text; box.hidden = false; },
+    hide() { box.hidden = true; },
+  };
+}
+
+// Disables a button while its action runs, showing a "working" label.
+export async function busy(node, label, action) {
+  const original = node.textContent;
+  node.disabled = true;
+  node.textContent = label;
+  try {
+    return await action();
+  } finally {
+    node.disabled = false;
+    node.textContent = original;
+  }
+}
+
+export function infoScreen(texts, ...actions) {
+  return [title(texts.title), el('p', {}, texts.body), ...actions];
+}
+
+export function offlineScreen(retry) {
+  return infoScreen(copy.offline, button(copy.offline.retry, retry));
+}
