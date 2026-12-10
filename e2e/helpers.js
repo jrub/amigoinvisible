@@ -30,6 +30,13 @@ export async function openLink(page, secret) {
   await page.goto(`/#${secret}`);
 }
 
+// The organizer's own link, as kept from the "Grupo creado" screen.
+export async function openOrganizerLink(page, secret) {
+  await page.goto('about:blank');
+  await page.goto(`/#${secret}/organizar`);
+  await enterSiteKey(page);
+}
+
 export async function claim(page, secret, name) {
   await openLink(page, secret);
   await page.getByRole('button', { name, exact: true }).click();

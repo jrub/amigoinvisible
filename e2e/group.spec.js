@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
-  SITE_KEY, createGroup, newPhone, openLink, claim, answer, giftee, enterSiteKey,
+  SITE_KEY, createGroup, newPhone, openLink, openOrganizerLink, claim, answer, giftee, enterSiteKey,
 } from './helpers.js';
 
 const FAMILY = ['Carmen', 'Pepe', 'Ana', 'Luis', 'Marta'];
@@ -36,6 +36,7 @@ test('the organizer creates a group and gets the link to share', async ({ page }
   await expect(page.getByRole('heading', { name: 'Grupo creado' })).toBeVisible();
   const link = await page.locator('#group-link').textContent();
   expect(link).toMatch(/\/#[A-Za-z0-9_-]{22}$/);
+  await expect(page.locator('#organize-link')).toHaveText(`${link}/organizar`);
 
   await page.getByRole('button', { name: 'Ir al grupo' }).click();
   await expect(page.getByRole('heading', { name: '¿Quién eres?' })).toBeVisible();
@@ -131,9 +132,7 @@ test('the same phone is recognized; another phone finds the name taken until the
     await expect(newAnaPhone.getByText('pide a Carmen que te desbloquee')).toBeVisible();
 
     const organizer = await newPhone(browser, testInfo);
-    await openLink(organizer, secret);
-    await organizer.getByRole('button', { name: 'Organizar' }).click();
-    await enterSiteKey(organizer);
+    await openOrganizerLink(organizer, secret);
     await organizer.getByRole('button', { name: 'Desbloquear a Ana' }).click();
     await expect(organizer.getByRole('button', { name: 'Desbloquear a Ana' })).toHaveCount(0);
 
@@ -151,13 +150,28 @@ test('the organizer sees who is missing and every wish, but never who gives to w
     await answer(ana, { wishes: ['Una bufanda azul'] });
 
     const organizer = await newPhone(browser, testInfo);
-    await openLink(organizer, secret);
-    await organizer.getByRole('button', { name: 'Organizar' }).click();
-    await enterSiteKey(organizer);
+    await openOrganizerLink(organizer, secret);
     await expect(organizer.getByText('Faltan por responder: Carmen, Pepe, Luis y Marta.')).toBeVisible();
     await expect(organizer.getByText('Una bufanda azul')).toBeVisible();
     await expect(organizer.getByText(/regalas/i)).toHaveCount(0);
   });
+
+test('only the organizer sees the way into Organizar', async ({ browser, request }, testInfo) => {
+  const secret = await createGroup(request, { people: FAMILY, organizer: 'Carmen' });
+  const ana = await newPhone(browser, testInfo);
+  await openLink(ana, secret);
+  await expect(ana.getByRole('button', { name: 'Organizar' })).toHaveCount(0);
+  await claim(ana, secret, 'Ana');
+  await answer(ana);
+  await expect(ana.getByRole('button', { name: 'Organizar' })).toHaveCount(0);
+
+  const carmen = await newPhone(browser, testInfo);
+  await claim(carmen, secret, 'Carmen');
+  await answer(carmen);
+  await carmen.getByRole('button', { name: 'Organizar' }).click();
+  await enterSiteKey(carmen);
+  await expect(carmen.getByRole('heading', { name: 'Organizar' })).toBeVisible();
+});
 
 test('wishes never travel readable over the network', async ({ browser, request }, testInfo) => {
   const secret = await createGroup(request, { people: FAMILY });

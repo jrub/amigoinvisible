@@ -8,13 +8,15 @@ import {
   start, go, title, button, backButton, alertBox, busy, infoScreen, offlineScreen,
 } from './ui.js';
 import { openOrganizer } from './organizer.js';
+import { sameName } from './text.js';
 
 const MAX_WISHES = 5;
 const MIN_WISH_FIELDS = 2;
 const MAX_WISH_LENGTH = 200;
 
-export async function openGroup(secret) {
+export async function openGroup(secret, { organize = false } = {}) {
   const group = { secret, ...(await deriveGroupKeys(secret)) };
+  if (organize) return openOrganizer(group, { fromLink: true });
   await load(group);
 }
 
@@ -70,12 +72,12 @@ function whoAreYou(group, view) {
       : () => confirmName(group, view, person)));
     return node;
   });
-  return [title(copy.whoAreYou.title), el('div', { class: 'stack' }, names), organizeLink(group)];
+  return [title(copy.whoAreYou.title), el('div', { class: 'stack' }, names)];
 }
 
 // The organizer can unlock themselves; everyone else asks the organizer.
 function takenScreen(group, view, name) {
-  const isOrganizer = name === view.organizer;
+  const isOrganizer = sameName(name, view.organizer);
   return [
     backButton(),
     title(copy.taken.title(name)),
@@ -259,7 +261,6 @@ function home(group, view) {
     reveal,
     rangeSection(me),
     edit,
-    el('p', { class: 'footer' }, copy.home.footer),
-    organizeLink(group),
+    sameName(me.name, view.organizer) && organizeLink(group),
   ];
 }

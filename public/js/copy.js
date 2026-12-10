@@ -77,7 +77,6 @@ export const copy = {
     partial: (answered, total) => `Provisional: van ${answered} de ${total} respuestas. Se actualizará según contesten los demás.`,
     complete: 'Ya han contestado todos. Es el término medio de lo que habéis propuesto.',
     edit: 'Cambiar mis deseos',
-    footer: 'Este móvil te recordará cada vez que abras el enlace.',
     organize: 'Organizar',
   },
 
@@ -133,7 +132,10 @@ export const copy = {
     copied: 'Enlace copiado',
     copyByHand: 'Mantén pulsado el enlace para copiarlo.',
     whatsapp: 'Enviar por WhatsApp',
-    message: (name, link) => `Amigo invisible «${name}». Entra aquí y elige tu nombre: ${link}`,
+    message: (organizer, name, link) => `${organizer} os invita al amigo invisible «${name}» 🎁 ¡Entra y participa!\n${link}`,
+    organizeTitle: 'Tu enlace para organizar',
+    organizeBody: 'Guárdalo y no lo compartas. Con él ves quién falta por contestar y puedes desbloquear a alguien. Te pedirá la clave del sitio.',
+    copyOrganize: 'Copiar enlace para organizar',
     goToGroup: 'Ir al grupo',
   },
   organize: {

@@ -345,11 +345,6 @@ fieldset {
   margin: 0 0 1rem;
 }
 
-.footer {
-  margin-top: 2rem;
-  color: var(--muted);
-}
-
 .link-box {
   padding: 0.6rem 0.7rem;
   margin-bottom: 0.5rem;

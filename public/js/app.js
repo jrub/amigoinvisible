@@ -2,12 +2,13 @@
 //   (nothing)  → you need a link
 //   #crear     → create a group (organizer)
 //   #<secret>  → a group
+//   #<secret>/organizar → the organizer's view of a group
 
 import { copy } from './copy.js';
 import { SECRET_PATTERN } from './crypto.js';
 import { start, button, infoScreen } from './ui.js';
 import { openGroup } from './participant.js';
-import { openCreate } from './organizer.js';
+import { openCreate, ORGANIZE } from './organizer.js';
 
 async function route() {
   const fragment = location.hash.slice(1);
@@ -18,6 +19,10 @@ async function route() {
     }
     if (fragment === 'crear') return openCreate();
     if (SECRET_PATTERN.test(fragment)) return await openGroup(fragment);
+    const [secret, page, ...rest] = fragment.split('/');
+    if (SECRET_PATTERN.test(secret) && page === ORGANIZE && rest.length === 0) {
+      return await openGroup(secret, { organize: true });
+    }
     return start(() => infoScreen(copy.brokenLink));
   } catch (error) {
     console.error(error);

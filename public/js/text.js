@@ -1,3 +1,6 @@
+// Names compare without case: "ana" and "Ana" are the same person.
+export const sameName = (a, b) => a.toLocaleLowerCase('es') === b.toLocaleLowerCase('es');
+
 // Splits a wish into plain text and links. Only http and https become links;
 // everything else, including "javascript:" or HTML, stays plain text.
 
