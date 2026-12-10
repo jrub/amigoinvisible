@@ -17,8 +17,8 @@
 2. First visit: you tap your name and confirm it ("¿Eres Carmen?"). From then on that phone recognizes you. One person per phone in each group; one phone can be in several groups.
 3. The draw happens when the group is created: it only needs the names and the couples who must not give to each other. The organizer reviews names and couples before creating; once created, the group does not change.
 4. Each participant answers with:
-   - a minimum and a maximum budget, both required, whole euros only;
-   - 1 to 5 wishes: the first is required, a second field is visible, and an "Añadir otro deseo" button adds up to 5.
+   - a minimum and a maximum budget, both required, whole euros only, within the organizer's price limits if there are any;
+   - 1 to 5 wishes of up to 350 characters: the first is required, a second field is visible, and an "Añadir otro deseo" button adds up to 5.
 5. After answering you see whom you give to and that person's wishes, or "Todavía no ha compartido sus deseos. Vuelve más tarde."
 6. The budget range is never shown to someone who has not entered their own budget, so it cannot bias their answer.
    - It goes from the median of the minimums to the median of the maximums, shown in whole euros.
@@ -27,6 +27,8 @@
    - Until everyone has answered it is marked provisional (burgundy) with its basis: "Van 5 de 8 respuestas". Once everyone has, it is final (green).
 7. You can change your wishes any time. Whoever gives to you sees the change the next time they open the link.
 8. The organizer can see who has not answered and everyone's wishes, and can unlock a person whose phone no longer recognizes them. They cannot see in the app who gives to whom. The organizer can also take part as a participant.
+   - The organizer gets their own link (the group link plus `/organizar`) on the "Grupo creado" screen. In the group, only the organizer's home shows "Organizar".
+   - Optional **price limits** (a minimum, a maximum or both). Nobody sees them, so they cannot bias anyone, until someone goes beyond them: then a light-hearted message explains them.
 9. Organizer powers, and creating groups, require the **site key**, a password set by whoever deploys the app.
 
 ## How identification works
@@ -79,22 +81,24 @@ Participant:
    - Two required fields: mínimo and máximo.
    - Digits only, no decimals: numeric keyboard, any other character rejected; the server rejects them too.
    - If the minimum is higher than the maximum, a message asks to fix it.
-4. **Deseos.** Deseo 1 (required), Deseo 2, "Añadir otro deseo" up to 5. A link pasted inside a wish becomes tappable.
+4. **Deseos.** Deseo 1 (required), Deseo 2, "Añadir otro deseo" up to 5. The boxes grow as you write. A link pasted inside a wish becomes tappable; tapping it first asks "¿Abrir este enlace?", naming the site and who wrote it.
 5. **Inicio** (also what you see when you come back):
-   - "Ver a quién le regalas", then the name and their wishes;
+   - "Ver a quién le regalas": then the name, large on a green card, with a burst of confetti, and their wishes below;
    - the range and its count;
    - "Cambiar mis deseos";
-   - footer: "Este móvil te recordará cada vez que abras el enlace."
+   - "Organizar", for the organizer only.
 
 Organizer:
-- **Crear.** A native `<dialog>` asks for the site key over the creation form, which stays visible behind a translucent backdrop. Escape does not close it, and the backdrop becomes opaque for people who ask for reduced transparency. Form: group name (1–40 characters), organizer's name, "Yo también participo", participants (a text box, one name per line, so compound names work), couples (tap two names to pair them; pairs show as tags with ×). Validated in the page and on the server.
-- **Revisar.** A summary of names and couples. "Crear el grupo" or "Corregir".
-- **Creado.** The full link is visible, with a big "Copiar enlace" button and a "Enviar por WhatsApp" button. Then the organizer continues as a participant if they take part.
-- **Organizar.** Opened from the group link with the site key: who is missing, everyone's wishes, unlock a person.
+- **Crear.** A native `<dialog>` asks for the site key over the creation form, which stays visible behind a translucent backdrop. Escape does not close it, and the backdrop becomes opaque for people who ask for reduced transparency. Form: group name (1–40 characters), organizer's name, "Yo también participo", participants (a text box, one name per line, so compound names work), couples (tap two names to pair them; pairs show as tags with ×), optional price limits. Validated in the page and on the server.
+- **Revisar.** A summary: the names in one sentence with their count, the couples under "Parejas que no se regalan entre sí", and the price limits. "Crear el grupo" or "Corregir".
+- **Creado.** The full link is visible, with a big "Copiar enlace" button and a "Enviar por WhatsApp" button ("Javi os invita al amigo invisible «Familia 2026» 🎁 ¡Entra y participa!" and the link on its own line). Below, the organizer's own link. Then the organizer continues as a participant if they take part.
+- **Organizar.** Opened from the organizer's link, or from "Organizar" on their home, with the site key: who is missing, everyone's wishes, unlock a person.
+
+The chat preview is the same for every link (chats never see the part after `#`): title, "Entra, elige tu nombre y descubre a quién le regalas." and a gift image.
 
 Every text uses the names entered when the group was created; nothing is hardcoded.
 
-Accessibility: system fonts, text ≥ 20 px, full-width buttons ≥ 56 px, AAA contrast, visible labels, `lang="es"`, no animations, zoom allowed, the phone's back button goes to the previous step.
+Accessibility: system fonts, text ≥ 20 px, full-width buttons ≥ 56 px, AAA contrast, visible labels, `lang="es"`, motion only for the loader and the confetti (both off when the phone asks for reduced motion), zoom allowed, the phone's back button goes to the previous step.
 
 ## Situations to handle
 
@@ -192,9 +196,10 @@ netlify.toml         publish dir, functions dir, security headers
 playwright.config.js Android (Chromium) and iPhone (WebKit) profiles; local server or BASE_URL
 
 public/
-  index.html         page shell, CSP meta, neutral preview title
+  index.html         page shell, CSP meta, neutral chat preview, loader
   style.css          the whole look
   favicon.svg        gift icon
+  og-image.png       chat preview image (1200×630)
   js/app.js          entry point: routes by the part of the link after "#"
   js/copy.js         every interface text, in one place
   js/ui.js           navigation (one history step per screen) and shared building blocks
@@ -206,12 +211,13 @@ public/
   js/text.js         splits wishes into text and http/https links
   js/dom.js          builds the page with text nodes only, never HTML strings
   js/share.js        copy link, send through WhatsApp
+  js/confetti.js     the confetti when you find out whom you give to
 
 netlify/functions/
   api.mjs            Netlify entry point: Blobs store per deploy context, CREATE_KEY
   lib/handler.js     the API: routes and access rules
   lib/draw.js        the draw, feasibility diagnosis and independent check
-  lib/budget.js      medians and budget validation
+  lib/budget.js      medians, budget validation and price limits
   lib/auth.js        fingerprints, constant-time comparison, personal passes
   lib/store.js       Netlify Blobs adapter and in-memory store for tests
 
@@ -221,7 +227,7 @@ e2e/                 end-to-end tests, helpers and the local test server (server
 
 ## Implementation
 
-Done on branch `feature/app`, in small commits that follow this plan (`git log` has the detail). Changes agreed during implementation: the "sober Christmas" look, couples by tapping two names, budget checked on "Siguiente" without altering what was typed, and the organizer told to unlock themselves when their own name is taken.
+Done on branch `feature/app`, in small commits that follow this plan (`git log` has the detail). Changes agreed during implementation and after first use: the "sober Christmas" look, couples by tapping two names, budget checked on "Siguiente" without altering what was typed, the organizer told to unlock themselves when their own name is taken, the range from 3 answers, the organizer's own link, the highlighted giftee with confetti, the link warning, growing wish boxes, the chat preview and hidden price limits.
 
 ## Out of scope
 

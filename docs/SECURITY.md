@@ -26,7 +26,7 @@ Browsers never send the part of a URL after `#`, so the secret is not in server 
 - **The range does not reveal anyone's budget:** the server returns the amounts only once at least 3 people have answered.
 - **Guessing a group id is useless** without the membership proof.
 - **The draw is checked independently** before it is saved: everyone gives once and receives once, nobody gives to themselves, no couple is paired. Otherwise nothing is saved.
-- **Content from other people never runs as code.** Text is inserted only as text nodes; a test fails if the page code uses `innerHTML` or similar. Only `http`/`https` links become tappable, opened with `rel="noopener noreferrer nofollow"`.
+- **Content from other people never runs as code.** Text is inserted only as text nodes; a test fails if the page code uses `innerHTML` or similar. Only `http`/`https` links become tappable, opened with `rel="noopener noreferrer nofollow"`, and only after a warning that names the site and who wrote the link.
 - **Strict Content Security Policy**: only the site's own files and its own API. No third-party resources, cookies or analytics.
 - **Requests never log their bodies.**
 
@@ -37,6 +37,7 @@ Browsers never send the part of a URL after `#`, so the secret is not in server 
 - **Members hold the encryption key.** Someone technical could decrypt any wishes they obtain; the server only hands each person their giftee's wishes.
 - **The deployment owner and Netlify can read** group names, people's names, couples, budgets and the draw. The draw is kept in a separate record so it is not seen by accident.
 - **Netlify sees IP addresses and request times**, like for any website.
+- **Price limits are hidden only in the interface.** Each participant's phone receives them so it can explain them; someone technical could read them before answering.
 - **Phones can forget the personal pass.** Safari deletes local storage of sites not visited for about 7 days, and data can be cleared. Recovery: unlock.
 - **A compromised GitHub or Netlify account could serve malicious code.** The hosting is the root of trust.
 
@@ -48,7 +49,7 @@ Keys of a group `<id>`:
 
 | Key | Content |
 |---|---|
-| `groups/<id>/settings` | group name, organizer, people, couples, proof fingerprint, creation date |
+| `groups/<id>/settings` | group name, organizer, people, couples, price limits, proof fingerprint, creation date |
 | `groups/<id>/draw` | who gives to whom, by name. **Do not open it for a real group you take part in** |
 | `groups/<id>/claim/<n>` | fingerprint of person n's pass |
 | `groups/<id>/answer/<n>` | person n's name, budget and encrypted wishes |
