@@ -7,8 +7,9 @@ import { newSecret, deriveGroupKeys, decryptText } from './crypto.js';
 import { copyText, whatsappButton } from './share.js';
 import { sameName } from './text.js';
 import {
-  start, go, refresh, title, button, backButton, alertBox, busy, offlineScreen, wishList,
+  start, go, refresh, title, button, backButton, alertBox, busy, offlineScreen, wishList, card,
 } from './ui.js';
+import { confetti } from './confetti.js';
 
 // Asks for the site key in a modal dialog over the current screen, checks it
 // with the server, and keeps it while the tab is open.
@@ -272,7 +273,10 @@ async function createGroup(state, alert) {
         limits: limits(state),
       },
     });
-    if (result.status === 201) return start(() => createdScreen(state, secret));
+    if (result.status === 201) {
+      start(() => createdScreen(state, secret));
+      return confetti();
+    }
     if (result.status === 422) return alert.show(copy.review.impossible(result.body.stuck, result.body.options));
     if (result.status === 403) {
       phone.forgetSiteKey();
@@ -286,7 +290,7 @@ async function createGroup(state, alert) {
 
 // A link shown in full, wrapped, so the organizer sees exactly what they
 // share, with a button to copy it.
-function linkWithCopy(id, link, label) {
+function linkWithCopy(id, link, label, variant = 'primary') {
   const box = el('p', { id, class: 'link-box' }, link);
   const status = el('p', { role: 'status' });
   const copyButton = button(label, async () => {
@@ -296,13 +300,14 @@ function linkWithCopy(id, link, label) {
       window.getSelection().selectAllChildren(box);
       status.textContent = copy.created.copyByHand;
     }
-  });
+  }, { variant });
   return { box, status, copyButton };
 }
 
 function createdScreen(state, secret) {
   const group = linkWithCopy('group-link', `${location.origin}/#${secret}`, copy.created.copy);
-  const organize = linkWithCopy('organize-link', `${location.origin}/#${secret}/${ORGANIZE}`, copy.created.copyOrganize);
+  const organize = linkWithCopy('organize-link', `${location.origin}/#${secret}/${ORGANIZE}`,
+    copy.created.copyOrganize, 'secondary');
   const message = copy.created.message(state.yourName.trim(), state.groupName.trim(), group.box.textContent);
   return [
     title(copy.created.title),
@@ -312,13 +317,12 @@ function createdScreen(state, secret) {
     el('div', {},
       group.copyButton,
       whatsappButton(copy.created.whatsapp, message)),
-    el('h2', {}, copy.created.organizeTitle),
-    el('p', {}, copy.created.organizeBody),
-    organize.box,
-    organize.status,
-    el('div', {},
-      organize.copyButton,
-      state.takePart && button(copy.created.goToGroup, () => { location.hash = secret; }, { variant: 'secondary' })),
+    card(copy.created.organizeTitle,
+      el('p', {}, copy.created.organizeBody),
+      organize.box,
+      organize.status,
+      organize.copyButton),
+    state.takePart && button(copy.created.goToGroup, () => { location.hash = secret; }, { variant: 'secondary' }),
   ];
 }
 
