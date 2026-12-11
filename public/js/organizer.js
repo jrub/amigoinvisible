@@ -8,6 +8,7 @@ import { copyText, whatsappButton } from './share.js';
 import { sameName } from './text.js';
 import {
   start, go, refresh, title, button, backButton, alertBox, busy, offlineScreen, wishList, card, modal, dots, tags,
+  passwordBox,
 } from './ui.js';
 import { confetti } from './confetti.js';
 
@@ -20,7 +21,7 @@ function askSiteKey({ onSuccess, onCancel }) {
   const form = el('form', { novalidate: true },
     el('h2', {}, copy.siteKey.title),
     el('p', {}, copy.siteKey.body),
-    el('div', { class: 'field' }, el('label', { for: 'site-key' }, copy.siteKey.label), input),
+    el('div', { class: 'field' }, el('label', { for: 'site-key' }, copy.siteKey.label), passwordBox(input)),
     alert.node,
     el('div', {}, enter, button(copy.siteKey.cancel, () => close(onCancel), { variant: 'secondary' })),
   );

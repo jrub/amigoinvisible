@@ -1,6 +1,6 @@
 // Screens, navigation and the few building blocks every screen uses.
 // Each step is a history entry, so the phone's back button goes one step back.
-import { el, link, richText, replaceContent } from './dom.js';
+import { el, icon, link, richText, replaceContent } from './dom.js';
 import { copy } from './copy.js';
 
 let screens = [];
@@ -67,6 +67,23 @@ export function alertBox() {
     },
     hide() { box.hidden = true; },
   };
+}
+
+// A password box with the usual eye on the right, to see what was typed.
+const EYE = [['path', { d: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z' }], ['circle', { cx: '12', cy: '12', r: '3' }]];
+const EYE_OFF = [...EYE, ['line', { x1: '3', y1: '3', x2: '21', y2: '21' }]];
+
+export function passwordBox(input) {
+  const toggle = el('button', { type: 'button', class: 'reveal', 'aria-pressed': 'false', 'aria-label': copy.password.show });
+  toggle.append(icon(EYE));
+  toggle.addEventListener('click', () => {
+    const shown = input.type === 'password';
+    input.type = shown ? 'text' : 'password';
+    toggle.setAttribute('aria-pressed', String(shown));
+    toggle.setAttribute('aria-label', shown ? copy.password.hide : copy.password.show);
+    toggle.replaceChildren(icon(shown ? EYE_OFF : EYE));
+  });
+  return el('div', { class: 'password' }, input, toggle);
 }
 
 // A section with a subtitle is always a card (see style.css).

@@ -243,6 +243,37 @@ textarea.auto-grow {
   resize: none;
 }
 
+/* Password with an eye button inside the box, on the right. */
+.password {
+  position: relative;
+}
+
+.password input {
+  padding-right: 3.2rem;
+}
+
+.reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 100%;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: 0 0.6rem 0.6rem 0;
+  cursor: pointer;
+}
+
+.reveal svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
 ::placeholder {
   color: var(--muted);
   opacity: 1;
