@@ -58,13 +58,17 @@ function cleanText(value, max) {
 
 const sameName = (a, b) => a.toLocaleLowerCase('es') === b.toLocaleLowerCase('es');
 
+// Long enough for "María de la Concepción" plus an initial; same as the page
+// (organizer.js).
+const MAX_NAME = 25;
+
 function validateGroup(body) {
   const name = cleanText(body.name, 40);
-  const organizer = cleanText(body.organizer, 30);
+  const organizer = cleanText(body.organizer, MAX_NAME);
   if (!name) throw new HttpError(400, 'invalid', { field: 'name' });
   if (!organizer) throw new HttpError(400, 'invalid', { field: 'organizer' });
 
-  const people = Array.isArray(body.people) ? body.people.map((p) => cleanText(p, 30)) : [];
+  const people = Array.isArray(body.people) ? body.people.map((p) => cleanText(p, MAX_NAME)) : [];
   if (people.length < 3 || people.length > 30 || people.includes(null)) {
     throw new HttpError(400, 'invalid', { field: 'people' });
   }

@@ -66,12 +66,34 @@ export function openCreate() {
   withSiteKey(() => {}, () => { location.hash = ''; });
 }
 
-// Everyone taking part: the organizer first (if they take part), then the list.
-function participants(state) {
-  const listed = state.peopleText.split('\n').map((line) => line.trim()).filter(Boolean);
+// Same limits as the server (handler.js).
+const MAX_NAME = 25;
+const MAX_PEOPLE = 30;
+
+// Everyone taking part: the organizer first (if they take part), then the
+// list. skipLine leaves out the line being typed (see liveError).
+function participants(state, skipLine = -1) {
+  const listed = state.peopleText.split('\n')
+    .filter((_, index) => index !== skipLine)
+    .map((line) => line.trim()).filter(Boolean);
   const yourName = state.yourName.trim();
   const organizerListed = listed.some((name) => sameName(name, yourName));
   return state.takePart && yourName && !organizerListed ? [yourName, ...listed] : listed;
+}
+
+const findDuplicate = (people) =>
+  people.find((name, i) => people.findIndex((other) => sameName(name, other)) !== i);
+
+// Problems with the list worth telling while typing, not only on "Revisar".
+// The line with the cursor is still being written ("Ana" on the way to
+// "Ana M."), so it does not count as a duplicate yet.
+function liveError(state, caretLine) {
+  const people = participants(state);
+  const tooLong = people.find((name) => name.length > MAX_NAME);
+  if (tooLong) return copy.create.errors.tooLong(tooLong);
+  if (people.length > MAX_PEOPLE) return copy.create.errors.tooMany;
+  const duplicate = findDuplicate(participants(state, caretLine));
+  return duplicate ? copy.create.errors.duplicate(duplicate) : null;
 }
 
 // A price limit as typed: empty is no limit (null), otherwise whole euros.
@@ -89,11 +111,12 @@ function validate(state) {
   const groupName = state.groupName.trim();
   const yourName = state.yourName.trim();
   if (!groupName || groupName.length > 40) return copy.create.errors.groupName;
-  if (!yourName || yourName.length > 30) return copy.create.errors.yourName;
+  if (!yourName || yourName.length > MAX_NAME) return copy.create.errors.yourName;
+  const tooLong = people.find((name) => name.length > MAX_NAME);
+  if (tooLong) return copy.create.errors.tooLong(tooLong);
   if (people.length < 3) return copy.create.errors.tooFew;
-  if (people.length > 30) return copy.create.errors.tooMany;
-  if (people.some((name) => name.length > 30)) return copy.create.errors.tooLong;
-  const duplicate = people.find((name, i) => people.findIndex((other) => sameName(name, other)) !== i);
+  if (people.length > MAX_PEOPLE) return copy.create.errors.tooMany;
+  const duplicate = findDuplicate(people);
   if (duplicate) return copy.create.errors.duplicate(duplicate);
   const { min, max } = limits(state);
   if (min === undefined || max === undefined || (min !== null && max !== null && min > max)) {
@@ -111,7 +134,7 @@ function textField(id, label, value, onInput, {
       id, type: 'text', maxlength, inputmode, autocomplete: 'off', 'aria-describedby': hint ? `${id}-hint` : null,
     });
   input.value = value;
-  input.addEventListener('input', () => onInput(input.value));
+  input.addEventListener('input', () => onInput(input.value, input));
   return el('div', { class: 'field' },
     el('label', { for: id }, label),
     hint && el('p', { class: 'hint', id: `${id}-hint` }, hint),
@@ -167,7 +190,14 @@ function couplesEditor(state) {
 
 function createForm(state) {
   const alert = alertBox();
+  const listAlert = alertBox();
   const couples = couplesEditor(state);
+  const checkList = (caretLine = -1) => {
+    const error = liveError(state, caretLine);
+    if (error) listAlert.show(error);
+    else listAlert.hide();
+  };
+  const caretLine = (input) => input.value.slice(0, input.selectionStart).split('\n').length - 1;
   const takePart = el('input', { id: 'take-part', type: 'checkbox' });
   takePart.checked = state.takePart;
   takePart.addEventListener('change', () => { state.takePart = takePart.checked; couples.render(); });
@@ -176,10 +206,12 @@ function createForm(state) {
     textField('group-name', copy.create.groupName, state.groupName,
       (value) => { state.groupName = value; }, { hint: copy.create.groupNameHint, maxlength: '40' }),
     textField('your-name', copy.create.yourName, state.yourName,
-      (value) => { state.yourName = value; couples.render(); }, { maxlength: '30' }),
+      (value) => { state.yourName = value; couples.render(); checkList(); }, { maxlength: String(MAX_NAME) }),
     el('div', { class: 'field checkbox' }, takePart, el('label', { for: 'take-part' }, copy.create.takePart)),
     textField('people', copy.create.people, state.peopleText,
-      (value) => { state.peopleText = value; couples.render(); }, { placeholder: copy.create.peopleHint, multiline: true }),
+      (value, input) => { state.peopleText = value; couples.render(); checkList(caretLine(input)); },
+      { placeholder: copy.create.peopleHint, multiline: true }),
+    listAlert.node,
     el('fieldset', {},
       el('legend', {}, copy.create.couples),
       el('p', { class: 'hint' }, copy.create.couplesHint),

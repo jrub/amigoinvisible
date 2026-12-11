@@ -47,6 +47,19 @@ test('the organizer creates a group and gets the link to share', async ({ page }
   await expect(page.getByRole('heading', { name: '¿Quién eres?' })).toBeVisible();
 });
 
+test('the participant list is checked while typing', async ({ page }) => {
+  await page.goto('/#crear');
+  await enterSiteKey(page);
+  await page.getByLabel('Tu nombre').fill('Carmen');
+  const list = page.getByLabel('Participantes');
+  await list.fill('Pepe\nMaría de la Concepción Gómez');
+  await expect(page.getByRole('alert')).toHaveText('«María de la Concep…» es demasiado largo: como mucho 25 letras.');
+  await list.fill('Pepe\nMaría de la Concepción\nPepe\nLuis');
+  await expect(page.getByRole('alert')).toHaveText('Pepe está repetido. Si hay dos personas con el mismo nombre, añade una inicial.');
+  await list.fill('Pepe\nMaría de la Concepción\nLuis');
+  await expect(page.getByRole('alert')).toBeHidden();
+});
+
 test('an impossible draw names the people left without options', async ({ page }) => {
   await page.goto('/#crear');
   await enterSiteKey(page);
