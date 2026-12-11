@@ -20,7 +20,6 @@ export async function createGroup(request, { people, couples = [], organizer = p
 export async function newPhone(browser, testInfo) {
   const context = await browser.newContext(testInfo.project.use);
   const page = await context.newPage();
-  page.on('dialog', (dialog) => dialog.accept());
   return page;
 }
 

@@ -181,12 +181,16 @@ export const copy = {
   },
   organize: {
     title: 'Organizar',
-    missing: (names) => `Faltan por responder: ${list(names)}.`,
+    progress: (answered, total) => `Han respondido ${answered} de ${total}.`,
+    missing: 'Faltan:',
     allAnswered: 'Han respondido todos.',
     answered: 'Ha respondido',
     joined: 'Ha entrado, sin responder',
     notJoined: 'No ha entrado',
     unlock: (name) => `Desbloquear a ${name}`,
-    unlockConfirm: (name) => `¿Desbloquear a ${name}? Tendrá que volver a tocar su nombre.`,
+    unlockTitle: (name) => `¿Desbloquear a ${name}?`,
+    unlockBody: 'Tendrá que volver a tocar su nombre.',
+    unlockYes: 'Desbloquear',
+    unlockNo: 'Cancelar',
   },
 };
