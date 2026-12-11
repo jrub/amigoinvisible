@@ -46,6 +46,23 @@ export function richText(text, onOpenLink) {
   return fragment;
 }
 
+// A line-drawn icon from fixed shapes in the code (never from data). Built
+// in the SVG namespace: el() makes HTML elements, which would not draw.
+const SVG = 'http://www.w3.org/2000/svg';
+export function icon(shapes) {
+  const svg = document.createElementNS(SVG, 'svg');
+  for (const [name, value] of Object.entries({
+    viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2',
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false',
+  })) svg.setAttribute(name, value);
+  for (const [tag, attributes] of shapes) {
+    const shape = document.createElementNS(SVG, tag);
+    for (const [name, value] of Object.entries(attributes)) shape.setAttribute(name, value);
+    svg.append(shape);
+  }
+  return svg;
+}
+
 export function replaceContent(container, ...children) {
   container.replaceChildren(...children.flat(Infinity).filter(Boolean));
 }

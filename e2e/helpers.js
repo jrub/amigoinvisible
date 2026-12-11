@@ -57,7 +57,7 @@ export async function answer(page, { min = '20', max = '40', wishes = ['Un libro
 
 export async function enterSiteKey(page) {
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Clave').fill(SITE_KEY);
+  await dialog.getByLabel('Clave', { exact: true }).fill(SITE_KEY);
   await dialog.getByRole('button', { name: 'Entrar' }).click();
   await expect(dialog).toBeHidden();
 }

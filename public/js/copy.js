@@ -42,6 +42,10 @@ export const copy = {
     body: 'Cierra esta página y vuelve a abrir el enlace. Si sigue sin funcionar, prueba con otro navegador.',
   },
   back: 'Atrás',
+  password: {
+    show: 'Mostrar lo escrito',
+    hide: 'Ocultar lo escrito',
+  },
 
   whoAreYou: {
     title: '¿Quién eres?',

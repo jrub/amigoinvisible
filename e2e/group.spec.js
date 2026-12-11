@@ -16,10 +16,16 @@ async function pair(page, a, b) {
 test('the organizer creates a group and gets the link to share', async ({ page }) => {
   await page.goto('/#crear');
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Clave').fill('wrong');
+  const key = dialog.getByLabel('Clave', { exact: true });
+  await key.fill('wrong');
+  await expect(key).toHaveAttribute('type', 'password');
+  await dialog.getByRole('button', { name: 'Mostrar lo escrito' }).click();
+  await expect(key).toHaveAttribute('type', 'text');
+  await dialog.getByRole('button', { name: 'Ocultar lo escrito' }).click();
+  await expect(key).toHaveAttribute('type', 'password');
   await dialog.getByRole('button', { name: 'Entrar' }).click();
   await expect(dialog.getByRole('alert')).toHaveText('La clave no es correcta.');
-  await dialog.getByLabel('Clave').fill(SITE_KEY);
+  await key.fill(SITE_KEY);
   await dialog.getByRole('button', { name: 'Entrar' }).click();
   await expect(dialog).toBeHidden();
 
