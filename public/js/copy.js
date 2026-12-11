@@ -99,9 +99,10 @@ export const copy = {
   home: {
     greeting: (name) => `Hola, ${name}`,
     reveal: 'Ver a quién le regalas',
+    revealAgain: '¿Recuerdas a quién le regalas? 🤫',
     givesTo: 'Le regalas a',
-    wishesOf: (name) => `Lo que le gustaría a ${name}:`,
-    noWishes: (name) => `${name} todavía no ha compartido sus deseos. Vuelve más tarde.`,
+    wishesOf: (name) => `Lo que le gustaría a ${name}`,
+    noWishes: 'Todavía no lo ha dicho. Cuando lo diga, aparecerá aquí. Vuelve a abrir el enlace del grupo más tarde.',
     unreadable: 'No se han podido leer los deseos.',
     range: 'Precio orientativo',
     rangeValue: (min, max) => (min === max ? `${min} €` : `De ${min} a ${max} €`),
