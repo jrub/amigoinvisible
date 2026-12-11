@@ -98,7 +98,14 @@ The chat preview is the same for every link (chats never see the part after `#`)
 
 Every text uses the names entered when the group was created; nothing is hardcoded.
 
-Accessibility: system fonts, text ≥ 20 px, full-width buttons ≥ 56 px, AAA contrast, visible labels, `lang="es"`, motion only for the loader and the confetti (both off when the phone asks for reduced motion), zoom allowed, the phone's back button goes to the previous step.
+Accessibility: system fonts, text ≥ 20 px, full-width buttons ≥ 56 px (compact ones ≥ 48 px), AAA contrast, visible labels, `lang="es"`, little motion (a fade-in, a gentle nudge on what invites a tap, the loader and the confetti; only the fade remains when the phone asks for reduced motion), zoom allowed, the phone's back button goes to the previous step.
+
+Interface conventions, so every screen looks like the same app (the pieces live in `ui.js` and `style.css`):
+- **Buttons.** Primary (green): the main action, one per screen. Secondary (outlined): every other action. Small (a pill): a compact action inside a card or in the top corner. Only "Atrás" looks like a link.
+- **Cards.** Every section with a subtitle is a card; the green card holds what matters most on the screen.
+- **Tags** for short labels: names, couples, states.
+- **Emoji with text** for notes, and a muted version for "nothing here yet".
+- **Dots** for progress, one per person.
 
 ## Situations to handle
 

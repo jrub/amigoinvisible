@@ -1,7 +1,19 @@
 /* "Sober Christmas": cream paper, fir green, a touch of burgundy.
    Phone-first, big and calm. Every text/background pair meets WCAG AAA
-   (7:1) in light and dark mode. System fonts only. Motion is limited to the
-   loader and the confetti, and both respect prefers-reduced-motion. */
+   (7:1) in light and dark mode. System fonts only. Motion: a fade-in, a
+   gentle nudge on what invites a tap, the loader and the confetti; only the
+   fade remains when the phone asks for reduced motion.
+
+   Interface conventions (also in docs/PLAN.md):
+   - .button.primary: the main action, one per screen. .button.secondary:
+     every other action. .button.small: a compact one inside a card or the
+     top corner. .button.back: "Atrás", the only one that looks like a link.
+   - Every section with a subtitle (h2) is a .card; .card.feature (green)
+     holds what matters most on the screen.
+   - .tag: a short label in a pill (names, couples, states).
+   - .with-icon: an emoji followed by text; .empty is its muted version for
+     "nothing here yet".
+   - .dots: progress, one dot per person. */
 
 :root {
   color-scheme: light dark;
@@ -51,6 +63,7 @@ body {
 }
 
 main {
+  position: relative;
   max-width: 34rem;
   margin: 0 auto;
   padding: 1.25rem 1rem 3rem;
@@ -136,7 +149,6 @@ a {
   box-shadow: none;
 }
 
-.button.quiet,
 .button.back {
   width: auto;
   padding: 0.4rem 0;
@@ -148,6 +160,23 @@ a {
 
 .button.back::before {
   content: "‹ ";
+}
+
+/* Compact: a pill as wide as its text, still at least 48px tall. */
+.button.small {
+  display: inline-block;
+  width: auto;
+  min-height: 2.4rem;
+  padding: 0.35rem 1.1rem;
+  margin: 0;
+  border-radius: 1.4rem;
+}
+
+/* An action in the top corner, beside the gift. */
+.top-action {
+  position: absolute;
+  top: 1.15rem;
+  right: 1rem;
 }
 
 .button:disabled {
@@ -264,8 +293,32 @@ fieldset {
   to { transform: rotate(1turn); }
 }
 
+/* Still most of the time, then a short wiggle: "tap me". */
+@keyframes nudge {
+  0%, 82%, 100% { transform: none; }
+  85% { transform: rotate(-1.5deg) scale(1.03); }
+  88% { transform: rotate(1.5deg) scale(1.03); }
+  91% { transform: rotate(-1deg) scale(1.02); }
+  94% { transform: rotate(0.5deg); }
+}
+
+@keyframes pulse {
+  from { opacity: 1; }
+  to { opacity: 0.45; }
+}
+
+.appear {
+  animation: appear 0.5s both;
+}
+
+.nudge {
+  animation: nudge 4s 1.5s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .spinner {
+  .spinner,
+  .nudge,
+  .slot {
     animation: none;
   }
 }
@@ -291,6 +344,38 @@ fieldset {
   margin-top: 0;
 }
 
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+/* The most important card on a screen: green, centred, light text. */
+.card.feature {
+  text-align: center;
+  color: var(--on-primary);
+  background: var(--primary);
+  padding: 1.5rem 1rem;
+}
+
+.feature .label {
+  color: var(--on-primary);
+}
+
+.feature .button.primary {
+  color: var(--primary);
+  background: var(--on-primary);
+  border-color: var(--on-primary);
+}
+
+.feature :focus-visible {
+  outline-color: var(--on-primary);
+}
+
+.feature .big-icon {
+  margin: 0 0 0.75rem;
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
 .label {
   margin: 0;
   color: var(--muted);
@@ -310,18 +395,22 @@ fieldset {
   color: var(--accent);
 }
 
-.giftee-card {
+/* The range before there are numbers: two placeholders, gently pulsing. */
+.range.unknown {
+  color: var(--muted);
+}
+
+.slot {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.2em;
   text-align: center;
-  color: var(--on-primary);
-  background: var(--primary);
-  padding: 1.5rem 1rem;
+  border: 0.12rem dashed var(--muted);
+  border-radius: 0.4rem;
+  animation: pulse 1.6s ease-in-out infinite alternate;
 }
 
-.giftee-card .label {
-  color: var(--on-primary);
-}
-
-.giftee-card .giftee {
+.feature .giftee {
   font-size: 2.4rem;
   margin: 0.2rem 0 0;
   color: var(--on-primary);
@@ -345,6 +434,89 @@ fieldset {
 
 .wishes li:last-child {
   padding-bottom: 0;
+}
+
+.wishes + .button {
+  margin-top: 1rem;
+}
+
+/* An emoji and its text, side by side. */
+.with-icon {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.with-icon .icon {
+  flex: none;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+/* Progress, one dot per person. .goal marks the answers the range needs. */
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
+}
+
+.dots span {
+  position: relative;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 0.12rem solid var(--primary);
+  border-radius: 50%;
+}
+
+.dots .done {
+  background: var(--primary);
+}
+
+.dots .goal {
+  margin-right: 0.55rem;
+}
+
+.dots .goal::after {
+  content: "";
+  position: absolute;
+  top: -0.3rem;
+  bottom: -0.3rem;
+  right: -0.55rem;
+  border-right: 0.12rem solid var(--accent);
+}
+
+/* Tags: short labels in a pill. Burgundy by default; .done is green,
+   .quiet is grey with a dashed border. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0 0 1rem;
+  list-style: none;
+}
+
+.tag,
+.pairs li {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.9rem;
+  color: var(--accent);
+  font-weight: 600;
+  border: 0.12rem solid currentColor;
+  border-radius: 1.4rem;
+}
+
+.tag.done {
+  color: var(--primary);
+}
+
+.tag.quiet {
+  color: var(--muted);
+  border-style: dashed;
 }
 
 /* Confetti: pieces fall from the top, drifting and spinning. */
@@ -406,20 +578,10 @@ fieldset {
   list-style: none;
 }
 
+/* In the editor each pair has a remove button on the right. */
 .pairs li {
-  display: flex;
-  align-items: center;
   gap: 0.25rem;
-  padding-left: 0.9rem;
-  color: var(--accent);
-  font-weight: 600;
-  border: 0.12rem solid var(--accent);
-  border-radius: 1.4rem;
-}
-
-/* On the review screen pairs have no remove button. */
-.pairs.fixed li {
-  padding: 0.3rem 0.9rem;
+  padding: 0 0 0 0.9rem;
 }
 
 .pairs button {

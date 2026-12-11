@@ -60,7 +60,7 @@ export async function load(group) {
 }
 
 const organizeLink = (group) =>
-  button(copy.home.organize, () => openOrganizer(group), { variant: 'quiet' });
+  button(copy.home.organize, () => openOrganizer(group), { variant: 'secondary' });
 
 function whoAreYou(group, view) {
   const names = view.people.map(({ name, joined }, person) => {
@@ -73,7 +73,7 @@ function whoAreYou(group, view) {
       : () => confirmName(group, view, person)));
     return node;
   });
-  return [title(copy.whoAreYou.title), el('div', { class: 'stack' }, names)];
+  return [title(copy.whoAreYou.title), el('div', {}, names)];
 }
 
 // The organizer can unlock themselves; everyone else asks the organizer.
@@ -110,7 +110,7 @@ function confirmName(group, view, person) {
     backButton(),
     title(copy.confirm.title(name)),
     alert.node,
-    el('div', { class: 'stack' }, yes, button(copy.confirm.no, () => history.back(), { variant: 'secondary' })),
+    el('div', {}, yes, button(copy.confirm.no, () => history.back(), { variant: 'secondary' })),
   ];
 }
 
@@ -186,7 +186,7 @@ function wishField(number, value, onChange) {
 function wishesStep(group, view, budget, step, existing = []) {
   const draft = phone.draft(group.id);
   const initial = draft.wishes ?? existing;
-  const fields = el('div', { class: 'stack' });
+  const fields = el('div');
   const alert = alertBox();
   const values = () => [...fields.querySelectorAll('textarea')].map((area) => area.value);
   const saveDraft = () => phone.saveDraft(group.id, { ...phone.draft(group.id), wishes: values() });
@@ -248,7 +248,7 @@ function gifteeSections(view) {
   else if (gifteeWishes === 'unreadable') wishes = el('p', {}, copy.home.unreadable);
   else wishes = [el('h2', {}, copy.home.wishesOf(giftee.name)), wishList(gifteeWishes, giftee.name)];
   return [
-    el('section', { class: 'card giftee-card', tabindex: '-1' },
+    el('section', { class: 'card feature appear', tabindex: '-1' },
       el('p', { class: 'label' }, copy.home.givesTo),
       el('p', { class: 'giftee' }, giftee.name)),
     el('section', { class: 'card' }, wishes),
