@@ -140,10 +140,11 @@ test('going beyond the hidden price limits gets a friendly explanation', async (
   await phone.getByLabel('Mínimo (€)').fill('20');
   await phone.getByLabel('Máximo (€)').fill('1000');
   await phone.getByRole('button', { name: 'Siguiente' }).click();
-  const dialog = phone.getByRole('dialog', { name: 'Siempre hay alguien que quiere hacer la gracia…' });
+  const dialog = phone.getByRole('dialog');
+  await expect(dialog).toHaveAccessibleName(/hipoteca|venido arriba|lotería/);
   await expect(dialog).toContainText('El rango final será la mediana, por lo que un valor tan alto desfasaría mucho. La persona organizadora ha puesto unos límites de 5 a 100 €.');
   await expect(dialog.locator('em')).toHaveText('mediana');
-  await dialog.getByRole('button', { name: 'Vale' }).click();
+  await dialog.getByRole('button', { name: 'Vale, lo cambio' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(phone.getByLabel('Máximo (€)')).toHaveValue('1000');
   await phone.getByLabel('Máximo (€)').fill('50');
