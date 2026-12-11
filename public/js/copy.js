@@ -3,6 +3,9 @@
 
 const list = (names) => new Intl.ListFormat('es', { type: 'conjunction' }).format(names);
 
+// The start of a long text, to name it without repeating all of it.
+const shorten = (text) => (text.length > 20 ? `${text.slice(0, 18).trimEnd()}…` : text);
+
 const limitsSentence = ({ min, max }) => {
   if (min !== null && max !== null) return `unos límites de ${min} a ${max} €`;
   return min !== null ? `un mínimo de ${min} €` : `un máximo de ${max} €`;
@@ -131,10 +134,10 @@ export const copy = {
     review: 'Revisar',
     errors: {
       groupName: 'Escribe el nombre del grupo (hasta 40 caracteres).',
-      yourName: 'Escribe tu nombre (hasta 30 caracteres).',
+      yourName: 'Escribe tu nombre (hasta 25 letras).',
       tooFew: 'Hacen falta al menos 3 participantes.',
       tooMany: 'Como mucho, 30 participantes.',
-      tooLong: 'Cada nombre puede tener hasta 30 caracteres.',
+      tooLong: (name) => `«${shorten(name)}» es demasiado largo: como mucho 25 letras.`,
       limits: 'Los límites son euros enteros, y el mínimo no puede ser mayor que el máximo.',
       duplicate: (name) => `${name} está repetido. Si hay dos personas con el mismo nombre, añade una inicial.`,
     },

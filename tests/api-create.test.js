@@ -46,6 +46,8 @@ test('invalid groups are rejected', async () => {
     { name: '' },
     { name: 'x'.repeat(41) },
     { name: 'Familia\u0000' },
+    { organizer: 'x'.repeat(26), people: ['x'.repeat(26), 'Pepe', 'Luis'] },
+    { people: ['Carmen', 'Pepe', 'Nombre muy muy largo compuesto'] },
     { couples: [['Carmen', 'Nadie']] },
     { couples: [['Carmen', 'Carmen']] },
   ];
