@@ -16,13 +16,15 @@ export const copy = {
 
   noLink: {
     title: 'Amigo invisible',
-    body: 'Para entrar necesitas el enlace que te han enviado.',
+    body: '¿Te han invitado a un amigo invisible? Entra con el enlace de su grupo.',
+    organize: '¿Quieres organizar uno?',
     steps: [
-      { icon: '🎁', text: 'Quien organiza crea el grupo y manda un enlace por WhatsApp.' },
-      { icon: '📱', text: 'Cada uno entra con su móvil y dice qué le gustaría.' },
-      { icon: '🤫', text: 'Cada uno ve solo a quién le regala.' },
+      { icon: '🎁', text: 'Creas el grupo y mandas su enlace por WhatsApp.' },
+      { icon: '📱', text: 'Cada persona entra con su móvil y dice qué le gustaría.' },
+      { icon: '🤫', text: 'La app hace el sorteo y nadie sabe quién regala a quién.' },
     ],
     create: 'Crear un grupo',
+    needsKey: 'Necesitarás la clave de este sitio.',
   },
   brokenLink: {
     title: 'Este enlace no funciona',
@@ -172,7 +174,7 @@ export const copy = {
   },
   created: {
     title: 'Grupo creado',
-    body: 'Comparte este enlace en el grupo de WhatsApp. Es el mismo para todos.',
+    body: 'Comparte este enlace en el chat. Es el mismo para todos.',
     copy: 'Copiar enlace',
     copied: 'Enlace copiado',
     copyByHand: 'Mantén pulsado el enlace para copiarlo.',

@@ -98,8 +98,30 @@ main:has(.loading)::before {
   background: url("/favicon.svg") no-repeat center / contain;
 }
 
+/* The landing page fills the screen, so the part about organizing sits
+   apart at the bottom. dvh is the height actually visible on a phone (minus
+   the browser's bars); vh is the fallback for older browsers. When it does
+   not fit, it simply scrolls. */
+.landing {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 4.25rem);
+  min-height: calc(100dvh - 4.25rem); /* minus main's padding */
+}
+
+.landing-organize {
+  margin-top: auto;
+  padding-top: 2rem;
+}
+
+.landing-organize .hint {
+  margin: 0;
+  text-align: center;
+}
+
 .steps {
-  padding-left: 1.1rem;
+  padding: 0;
+  margin: 0;
   list-style: none;
 }
 

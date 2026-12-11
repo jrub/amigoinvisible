@@ -324,5 +324,5 @@ test('broken and unknown links explain what to do', async ({ page }) => {
   await page.goto('/#AAAAAAAAAAAAAAAAAAAAAA');
   await expect(page.getByRole('heading', { name: 'Este grupo ya no existe' })).toBeVisible();
   await page.goto('/');
-  await expect(page.getByText('Para entrar necesitas el enlace que te han enviado.')).toBeVisible();
+  await expect(page.getByText('¿Te han invitado a un amigo invisible? Entra con el enlace de su grupo.')).toBeVisible();
 });
