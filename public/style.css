@@ -79,8 +79,11 @@ main::before {
   background: url("/favicon.svg") no-repeat center / contain;
 }
 
-/* The landing page has its own, bigger gift. */
-main:has(.hero)::before {
+/* The landing page has its own, bigger gift. While loading there is no
+   gift either: the page shown next may be the landing page, and the small
+   gift would flash in the corner before the big one appears. */
+main:has(.hero)::before,
+main:has(.loading)::before {
   display: none;
 }
 
