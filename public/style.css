@@ -467,7 +467,7 @@ fieldset {
   font-size: 1.7rem;
   font-weight: 700;
   line-height: 1.2;
-  margin: 0.2rem 0 0.75rem;
+  margin: 0.2rem 0 1.25rem;
   color: var(--primary);
   overflow-wrap: anywhere;
 }
@@ -537,7 +537,7 @@ fieldset {
   color: var(--muted);
 }
 
-/* Progress, one dot per person. .goal marks the answers the range needs. */
+/* Progress, one dot per person. */
 .dots {
   display: flex;
   flex-wrap: wrap;
@@ -557,18 +557,6 @@ fieldset {
   background: var(--primary);
 }
 
-.dots .goal {
-  margin-right: 0.55rem;
-}
-
-.dots .goal::after {
-  content: "";
-  position: absolute;
-  top: -0.3rem;
-  bottom: -0.3rem;
-  right: -0.55rem;
-  border-right: 0.12rem solid var(--accent);
-}
 
 /* Tags: short labels in a pill. Burgundy by default; .done is green,
    .quiet is grey with a dashed border. */
