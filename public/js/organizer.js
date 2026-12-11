@@ -7,7 +7,7 @@ import { newSecret, deriveGroupKeys, decryptText } from './crypto.js';
 import { copyText, whatsappButton } from './share.js';
 import { sameName } from './text.js';
 import {
-  start, go, refresh, title, button, backButton, alertBox, busy, offlineScreen, wishList, card,
+  start, go, refresh, title, button, backButton, alertBox, busy, offlineScreen, wishList, card, modal, dots, tags,
 } from './ui.js';
 import { confetti } from './confetti.js';
 
@@ -366,31 +366,52 @@ async function decryptOrNull(group, payload) {
   }
 }
 
+// Asks in the app's own dialog, then unlocks and reloads the list.
+function confirmUnlock(group, person, index) {
+  const { organize } = copy;
+  modal(organize.unlockTitle(person.name), el('p', {}, organize.unlockBody), (close) => {
+    const yes = button(organize.unlockYes, () => busy(yes, copy.loading, async () => {
+      await request('POST', `/api/groups/${group.id}/unlock`, {
+        headers: { 'x-proof': group.proof, 'x-site-key': phone.siteKey() ?? '' },
+        body: { person: index },
+      }).catch(() => null);
+      close();
+      loadOrganizer(group, refresh);
+    }));
+    return [yes, button(organize.unlockNo, close, { variant: 'secondary' })];
+  });
+}
+
+// Each person's state as a tag: green done, burgundy half-way, grey not yet.
+function statusTag(person) {
+  if (person.answered) return { text: copy.organize.answered, variant: 'done' };
+  if (person.joined) return { text: copy.organize.joined };
+  return { text: copy.organize.notJoined, variant: 'quiet' };
+}
+
 function personCard(group, person, index) {
-  let status = copy.organize.notJoined;
-  if (person.answered) status = copy.organize.answered;
-  else if (person.joined) status = copy.organize.joined;
-  const unlock = person.joined && button(copy.organize.unlock(person.name), async () => {
-    if (!window.confirm(copy.organize.unlockConfirm(person.name))) return;
-    await request('POST', `/api/groups/${group.id}/unlock`, {
-      headers: { 'x-proof': group.proof, 'x-site-key': phone.siteKey() ?? '' },
-      body: { person: index },
-    }).catch(() => null);
-    loadOrganizer(group, refresh);
-  }, { variant: 'secondary' });
-  return el('section', { class: 'card' },
-    el('h2', {}, person.name),
-    el('p', { class: 'note' }, status),
+  return card(person.name,
+    tags([statusTag(person)]),
     person.wishes && wishList(person.wishes, person.name),
-    unlock);
+    person.joined && button(copy.organize.unlock(person.name),
+      () => confirmUnlock(group, person, index), { variant: 'secondary' }));
+}
+
+function progressSection(people) {
+  const answered = people.filter((person) => person.answered).length;
+  const missing = people.filter((person) => !person.answered);
+  return card(null,
+    el('p', {}, missing.length ? copy.organize.progress(answered, people.length) : copy.organize.allAnswered),
+    dots(answered, people.length),
+    missing.length > 0 && el('p', { class: 'label' }, copy.organize.missing),
+    missing.length > 0 && tags(missing.map((person) => ({ text: person.name }))));
 }
 
 function organizeScreen(group, people) {
-  const missing = people.filter((person) => !person.answered).map((person) => person.name);
   return [
     history.state?.depth > 0 && backButton(),
     title(copy.organize.title),
-    el('p', {}, missing.length ? copy.organize.missing(missing) : copy.organize.allAnswered),
+    progressSection(people),
     people.map((person, index) => personCard(group, person, index)),
   ];
 }

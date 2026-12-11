@@ -74,25 +74,27 @@ Three separate problems, three mechanisms:
 
 ## Screens (all copy is a draft, agreed before its commit)
 
+Without a link: a big gift, three lines on how it works, and "Crear un grupo" as a secondary button (whoever lands here usually has a broken link).
+
 Participant:
-1. **¿Quién eres?** One big button per name; names already taken are greyed out.
-2. **¿Eres Carmen?** Sí / No.
+1. **¿Quién eres?** One big button per name; names already taken are greyed out. Above them: "Cada uno con su propio móvil: si entras por otra persona, luego no podrá entrar desde el suyo."
+2. **¿Eres Carmen?** "Este móvil quedará como el de Carmen." Sí / No.
 3. **Presupuesto.** "¿Qué rango de dinero crees que deberíamos poner para el regalo?"
    - Two required fields: mínimo and máximo.
    - Digits only, no decimals: numeric keyboard, any other character rejected; the server rejects them too.
    - If the minimum is higher than the maximum, a message asks to fix it.
 4. **Deseos.** Deseo 1 (required), Deseo 2, "Añadir otro deseo" up to 5. The boxes grow as you write. A link pasted inside a wish becomes tappable; tapping it first asks "¿Abrir este enlace?", naming the site and who wrote it.
 5. **Inicio** (also what you see when you come back):
-   - "Ver a quién le regalas": then the name, large on a green card, with a burst of confetti, and their wishes below;
-   - the range and its count;
-   - "Cambiar mis deseos";
-   - "Organizar", for the organizer only.
+   - a green card with "Ver a quién le regalas", which nudges now and then until tapped; then the name, large on the green card, with a burst of confetti, and their wishes below (or "⏳ … todavía no ha compartido sus deseos");
+   - the range: until 3 people have answered, two placeholders ("De ? a ? €") and one dot per person; then the amounts and their count;
+   - "Tus deseos", with a small "Cambiar" button;
+   - "Organizar", for the organizer only, as a small button in the top corner.
 
 Organizer:
 - **Crear.** A native `<dialog>` asks for the site key over the creation form, which stays visible behind a translucent backdrop. Escape does not close it, and the backdrop becomes opaque for people who ask for reduced transparency. Form: group name (1–40 characters), organizer's name, "Yo también participo", participants (a text box, one name per line, so compound names work; names of up to 25 characters, enough for "María de la Concepción" plus an initial; a name too long or repeated is pointed out while typing), couples (tap two names to pair them; pairs show as tags with ×), optional price limits. Validated in the page and on the server.
 - **Revisar.** A summary: the names in one sentence with their count, the couples under "Parejas que no se regalan entre sí", and the price limits. "Crear el grupo" or "Corregir".
-- **Creado.** The full link is visible, with a big "Copiar enlace" button and a "Enviar por WhatsApp" button ("Javi os invita al amigo invisible «Familia 2026» 🎁 ¡Entra y participa!" and the link on its own line). Below, the organizer's own link. Then the organizer continues as a participant if they take part.
-- **Organizar.** Opened from the organizer's link, or from "Organizar" on their home, with the site key: who is missing, everyone's wishes, unlock a person.
+- **Creado.** The full link is visible, with a big "Copiar enlace" button and a "Enviar por WhatsApp" button ("Javi os invita al amigo invisible «Familia 2026» 🎁 ¡Entra y participa!" and the link on its own line). A burst of confetti. Below, the organizer's own link, in its own card. Then the organizer continues as a participant if they take part.
+- **Organizar.** Opened from the organizer's link, or from "Organizar" on their home, with the site key: "Han respondido 3 de 9" with one dot per person and the missing names as tags; then a card per person with their state as a tag, their wishes, and "Desbloquear a …", confirmed in the app's own dialog.
 
 The chat preview is the same for every link (chats never see the part after `#`): title, "Entra, elige tu nombre y descubre a quién le regalas." and a gift image.
 

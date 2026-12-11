@@ -184,6 +184,9 @@ test('the same phone is recognized; another phone finds the name taken until the
     const organizer = await newPhone(browser, testInfo);
     await openOrganizerLink(organizer, secret);
     await organizer.getByRole('button', { name: 'Desbloquear a Ana' }).click();
+    const dialog = organizer.getByRole('dialog', { name: '¿Desbloquear a Ana?' });
+    await expect(dialog).toContainText('Tendrá que volver a tocar su nombre.');
+    await dialog.getByRole('button', { name: 'Desbloquear' }).click();
     await expect(organizer.getByRole('button', { name: 'Desbloquear a Ana' })).toHaveCount(0);
 
     await claim(newAnaPhone, secret, 'Ana');
@@ -201,7 +204,9 @@ test('the organizer sees who is missing and every wish, but never who gives to w
 
     const organizer = await newPhone(browser, testInfo);
     await openOrganizerLink(organizer, secret);
-    await expect(organizer.getByText('Faltan por responder: Carmen, Pepe, Luis y Marta.')).toBeVisible();
+    await expect(organizer.getByText('Han respondido 1 de 5.')).toBeVisible();
+    await expect(organizer.locator('.tags').first().getByRole('listitem'))
+      .toHaveText(['Carmen', 'Pepe', 'Luis', 'Marta']);
     await expect(organizer.getByText('Una bufanda azul')).toBeVisible();
     await expect(organizer.getByText(/regalas/i)).toHaveCount(0);
   });
@@ -251,10 +256,11 @@ test('an attack inside a wish shows as text and never runs', async ({ browser, r
   const page = phones.Ana;
   await page.reload(); // the others answered after Ana
   await giftee(page);
-  await expect(page.locator('.wishes li').first()).toHaveText(attack);
+  const wishes = page.locator('.wishes').first(); // the giftee's; yours come after
+  await expect(wishes.locator('li').first()).toHaveText(attack);
   expect(await page.evaluate(() => window.hacked)).toBeUndefined();
   await expect(page.locator('.wishes img')).toHaveCount(0);
-  const links = page.locator('.wishes a');
+  const links = wishes.locator('a');
   await expect(links).toHaveCount(1);
   await expect(links).toHaveAttribute('href', 'https://example.com/regalo');
   await expect(links).toHaveAttribute('rel', 'noopener noreferrer nofollow');
@@ -272,7 +278,7 @@ test('a link in a wish asks first, naming the site and who wrote it', async ({ b
   const page = phones.Ana;
   await page.reload();
   const author = await giftee(page);
-  await page.locator('.wishes a').click();
+  await page.locator('.wishes a').first().click();
   const dialog = page.getByRole('dialog', { name: '¿Abrir este enlace?' });
   await expect(dialog).toContainText('Lleva a example.com.');
   await expect(dialog).toContainText(`Lo ha escrito ${author}.`);
@@ -284,7 +290,7 @@ test('a link in a wish asks first, naming the site and who wrote it', async ({ b
   expect(page.context().pages()).toHaveLength(1);
   // "Abrir" really opens it, in a new tab (answered locally, no real network).
   await page.context().route('https://www.example.com/**', (route) => route.fulfill({ body: 'ok' }));
-  await page.locator('.wishes a').click();
+  await page.locator('.wishes a').first().click();
   const [opened] = await Promise.all([
     page.context().waitForEvent('page'),
     dialog.getByRole('link', { name: 'Abrir' }).click(),
