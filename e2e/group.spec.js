@@ -133,6 +133,19 @@ test('after the first time, the button asks whether you remember', async ({ brow
   await expect(phone.locator('.giftee')).toHaveText(name);
 });
 
+test('five wishes at most', async ({ browser, request }, testInfo) => {
+  const secret = await createGroup(request, { people: FAMILY });
+  const phone = await newPhone(browser, testInfo);
+  await claim(phone, secret, 'Ana');
+  await phone.getByLabel('Mínimo (€)').fill('20');
+  await phone.getByLabel('Máximo (€)').fill('40');
+  await phone.getByRole('button', { name: 'Siguiente' }).click();
+  const add = phone.getByRole('button', { name: 'Añadir otro deseo' });
+  for (let i = 0; i < 3; i++) await add.click();
+  await expect(phone.getByLabel('Deseo 5')).toBeVisible();
+  await expect(add).toBeHidden();
+});
+
 test('budgets accept whole euros only', async ({ browser, request }, testInfo) => {
   const secret = await createGroup(request, { people: FAMILY });
   const phone = await newPhone(browser, testInfo);
