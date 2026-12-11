@@ -6,6 +6,7 @@ import { phone } from './phone.js';
 import { deriveGroupKeys, encryptText, decryptText } from './crypto.js';
 import {
   start, go, title, button, backButton, alertBox, busy, infoScreen, offlineScreen, wishList, modal,
+  card, withIcon, emptyState, dots,
 } from './ui.js';
 import { confetti } from './confetti.js';
 import { openOrganizer } from './organizer.js';
@@ -14,6 +15,7 @@ import { sameName } from './text.js';
 const MAX_WISHES = 5;
 const MIN_WISH_FIELDS = 2;
 const MAX_WISH_LENGTH = 350;
+const MIN_ANSWERS = 3; // the server shows the range from this many answers (budget.js)
 
 export async function openGroup(secret, { organize = false } = {}) {
   const group = { secret, ...(await deriveGroupKeys(secret)) };
@@ -59,8 +61,8 @@ export async function load(group) {
   return start(() => home(group, view));
 }
 
-const organizeLink = (group) =>
-  button(copy.home.organize, () => openOrganizer(group), { variant: 'secondary' });
+const organizeButton = (group, options) =>
+  button(copy.home.organize, () => openOrganizer(group), { variant: 'secondary', ...options });
 
 function whoAreYou(group, view) {
   const names = view.people.map(({ name, joined }, person) => {
@@ -73,7 +75,11 @@ function whoAreYou(group, view) {
       : () => confirmName(group, view, person)));
     return node;
   });
-  return [title(copy.whoAreYou.title), el('div', {}, names)];
+  return [
+    title(copy.whoAreYou.title),
+    withIcon('📱', copy.whoAreYou.ownPhone, { className: 'hint' }),
+    el('div', {}, names),
+  ];
 }
 
 // The organizer can unlock themselves; everyone else asks the organizer.
@@ -83,7 +89,7 @@ function takenScreen(group, view, name) {
     backButton(),
     title(copy.taken.title(name)),
     el('p', {}, isOrganizer ? copy.taken.bodyOrganizer(name) : copy.taken.body(name, view.organizer)),
-    isOrganizer && organizeLink(group),
+    isOrganizer && organizeButton(group),
   ];
 }
 
@@ -109,6 +115,7 @@ function confirmName(group, view, person) {
   return [
     backButton(),
     title(copy.confirm.title(name)),
+    el('p', {}, copy.confirm.body(name)),
     alert.node,
     el('div', {}, yes, button(copy.confirm.no, () => history.back(), { variant: 'secondary' })),
   ];
@@ -244,51 +251,70 @@ async function sendAnswer(group, budget, wishes, alert) {
 function gifteeSections(view) {
   const { giftee, gifteeWishes } = view.me;
   let wishes;
-  if (gifteeWishes === null) wishes = el('p', {}, copy.home.noWishes(giftee.name));
-  else if (gifteeWishes === 'unreadable') wishes = el('p', {}, copy.home.unreadable);
-  else wishes = [el('h2', {}, copy.home.wishesOf(giftee.name)), wishList(gifteeWishes, giftee.name)];
+  if (gifteeWishes === null) wishes = card(null, emptyState('⏳', copy.home.noWishes(giftee.name)));
+  else if (gifteeWishes === 'unreadable') wishes = card(null, el('p', {}, copy.home.unreadable));
+  else wishes = card(copy.home.wishesOf(giftee.name), wishList(gifteeWishes, giftee.name));
+  wishes.classList.add('appear');
   return [
     el('section', { class: 'card feature appear', tabindex: '-1' },
       el('p', { class: 'label' }, copy.home.givesTo),
       el('p', { class: 'giftee' }, giftee.name)),
-    el('section', { class: 'card' }, wishes),
+    wishes,
   ];
 }
 
-// Three states: too few answers (no amounts, the server withholds them),
-// provisional (burgundy) and final once everyone has answered (green).
+// Three states: too few answers (no amounts, the server withholds them, so
+// two placeholders hold their place), provisional (burgundy) and final once
+// everyone has answered (green).
 function rangeSection({ range }) {
   const { answered, total } = range;
   if (range.min === undefined) {
-    return el('section', { class: 'card' },
-      el('h2', {}, copy.home.range),
+    const [from, to, euros] = copy.home.unknown;
+    return card(copy.home.range,
+      el('p', { class: 'range unknown', 'aria-hidden': 'true' },
+        from, el('span', { class: 'slot' }, '?'), to, el('span', { class: 'slot' }, '?'), euros),
+      dots(answered, total, MIN_ANSWERS),
       el('p', {}, copy.home.tooFew(answered, total)));
   }
   const final = answered === total;
-  return el('section', { class: 'card' },
-    el('h2', {}, copy.home.range),
+  return card(copy.home.range,
     el('p', { class: final ? 'range' : 'range provisional' }, copy.home.rangeValue(range.min, range.max)),
-    el('p', {}, final ? copy.home.complete : copy.home.partial(answered, total)),
-  );
+    !final && dots(answered, total),
+    el('p', {}, final ? copy.home.complete : copy.home.partial(answered, total)));
 }
 
+// What you asked for, with a small way to change it: seeing them helps, and
+// changing them is not the main thing to do here.
+function ownWishesSection(group, view) {
+  const { me } = view;
+  const wishes = Array.isArray(me.ownWishes) ? me.ownWishes : [];
+  const edit = button(copy.home.edit, () => go(() => wishesStep(
+    group, view, { min: me.answer.min, max: me.answer.max }, null, wishes,
+  )), { variant: 'secondary small' });
+  edit.setAttribute('aria-label', copy.home.editLabel);
+  return card(copy.home.ownWishes,
+    wishes.length ? wishList(wishes, me.name) : el('p', {}, copy.home.unreadable),
+    edit);
+}
+
+// Whom you give to comes first, in the green card, with a button that nudges
+// until it is tapped. Organizar sits in the top corner, for the organizer only.
 function home(group, view) {
   const { me } = view;
-  const reveal = button(copy.home.reveal, () => {
-    const sections = gifteeSections(view);
-    reveal.replaceWith(...sections);
-    sections[0].focus();
-    confetti();
-  });
-  const edit = button(copy.home.edit, () => go(() => wishesStep(
-    group, view, { min: me.answer.min, max: me.answer.max }, null,
-    Array.isArray(me.ownWishes) ? me.ownWishes : [],
-  )), { variant: 'secondary' });
+  const reveal = el('section', { class: 'card feature' },
+    el('p', { class: 'big-icon', 'aria-hidden': 'true' }, '🎁'),
+    button(copy.home.reveal, () => {
+      const sections = gifteeSections(view);
+      reveal.replaceWith(...sections);
+      sections[0].focus();
+      confetti();
+    }, { variant: 'primary nudge' }));
   return [
+    sameName(me.name, view.organizer)
+      && el('div', { class: 'top-action' }, organizeButton(group, { variant: 'secondary small' })),
     title(copy.home.greeting(me.name)),
     reveal,
     rangeSection(me),
-    edit,
-    sameName(me.name, view.organizer) && organizeLink(group),
+    ownWishesSection(group, view),
   ];
 }

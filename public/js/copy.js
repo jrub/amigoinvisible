@@ -45,10 +45,12 @@ export const copy = {
 
   whoAreYou: {
     title: '¿Quién eres?',
+    ownPhone: 'Cada uno con su propio móvil: si entras por otra persona, luego no podrá entrar desde el suyo.',
     taken: 'ya ha entrado',
   },
   confirm: {
     title: (name) => `¿Eres ${name}?`,
+    body: (name) => `Este móvil quedará como el de ${name}.`,
     yes: 'Sí',
     no: 'No',
   },
@@ -93,10 +95,13 @@ export const copy = {
     unreadable: 'No se han podido leer los deseos.',
     range: 'Precio orientativo',
     rangeValue: (min, max) => (min === max ? `${min} €` : `De ${min} a ${max} €`),
+    unknown: ['De ', ' a ', ' €'],
     tooFew: (answered, total) => `Se verá cuando hayan contestado al menos 3 personas. Van ${answered} de ${total}.`,
     partial: (answered, total) => `Provisional: van ${answered} de ${total} respuestas. Se actualizará según contesten los demás.`,
     complete: 'Ya han contestado todos. Es el término medio de lo que habéis propuesto.',
-    edit: 'Cambiar mis deseos',
+    ownWishes: 'Tus deseos',
+    edit: 'Cambiar',
+    editLabel: 'Cambiar mis deseos',
     organize: 'Organizar',
   },
 

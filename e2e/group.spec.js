@@ -106,7 +106,7 @@ test('the range is hidden until you enter your own budget, then shows its basis'
     await claim(first, secret, 'Ana');
     await answer(first, { min: '10', max: '30' });
     await expect(first.getByText('Se verá cuando hayan contestado al menos 3 personas. Van 1 de 5.')).toBeVisible();
-    await expect(first.getByText(/€$/)).toHaveCount(0);
+    await expect(first.getByText(/\d €$/)).toHaveCount(0);
 
     const second = await newPhone(browser, testInfo);
     await claim(second, secret, 'Luis');
@@ -218,6 +218,7 @@ test('only the organizer sees the way into Organizar', async ({ browser, request
   const carmen = await newPhone(browser, testInfo);
   await claim(carmen, secret, 'Carmen');
   await answer(carmen);
+  await expect(carmen.getByRole('button', { name: 'Cambiar mis deseos' })).toBeVisible();
   await carmen.getByRole('button', { name: 'Organizar' }).click();
   await enterSiteKey(carmen);
   await expect(carmen.getByRole('heading', { name: 'Organizar' })).toBeVisible();
