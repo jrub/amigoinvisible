@@ -75,11 +75,15 @@ export const copy = {
     wholeEuros: 'Solo números enteros, sin céntimos.',
     inverted: 'El mínimo no puede ser mayor que el máximo.',
     joke: {
-      title: 'Siempre hay alguien que quiere hacer la gracia…',
+      // One at random, depending on which side the amount went over.
+      titles: {
+        high: ['¿Eso es un regalo o una hipoteca? 😄', 'Alguien se ha venido arriba…', 'Tranquilo, que no es la lotería'],
+        low: ['¿Con eso llega para el papel de regalo? 😄', 'Alguien se ha quedado corto…', 'Con eso no llega ni para pañuelos'],
+      },
       before: 'El rango final será la',
       word: 'mediana',
       after: (tooHigh, limits) => `, por lo que un valor tan ${tooHigh ? 'alto' : 'bajo'} desfasaría mucho. La persona organizadora ha puesto ${limitsSentence(limits)}.`,
-      ok: 'Vale',
+      ok: 'Vale, lo cambio',
     },
   },
   wishes: {

@@ -139,7 +139,8 @@ const withinLimits = ({ min, max }, limits) => !limits
 function limitsModal(budget, limits) {
   const tooHigh = limits.max !== null && budget.max > limits.max;
   const { joke } = copy.budget;
-  modal(joke.title,
+  const titles = tooHigh ? joke.titles.high : joke.titles.low;
+  modal(titles[Math.floor(Math.random() * titles.length)],
     el('p', {}, joke.before, ' ', el('em', {}, joke.word), joke.after(tooHigh, limits)),
     (close) => [button(joke.ok, close)]);
 }
