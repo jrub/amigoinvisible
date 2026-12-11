@@ -249,7 +249,7 @@ function reviewScreen(state) {
       el('dt', {}, copy.review.people(people.length)), el('dd', {}, copy.review.names(people)),
       el('dt', {}, copy.create.couples),
       el('dd', {}, state.couples.length
-        ? el('ul', { class: 'pairs fixed' }, state.couples.map((pair) => el('li', {}, pair.join(' – '))))
+        ? tags(state.couples.map((pair) => ({ text: pair.join(' – ') })))
         : copy.review.noCouples),
       el('dt', {}, copy.create.limits), el('dd', {}, copy.review.limitsValue(limits(state)))),
     alert.node,
