@@ -79,6 +79,31 @@ main::before {
   background: url("/favicon.svg") no-repeat center / contain;
 }
 
+/* The landing page has its own, bigger gift. */
+main:has(.hero)::before {
+  display: none;
+}
+
+.hero {
+  text-align: center;
+}
+
+.hero-gift {
+  width: 6rem;
+  height: 6rem;
+  margin: 1rem auto 0.75rem;
+  background: url("/favicon.svg") no-repeat center / contain;
+}
+
+.steps {
+  padding-left: 1.1rem;
+  list-style: none;
+}
+
+.steps li + li {
+  margin-top: 0.75rem;
+}
+
 h1 {
   font-size: 1.6rem;
   line-height: 1.25;

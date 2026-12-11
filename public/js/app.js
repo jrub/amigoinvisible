@@ -6,17 +6,29 @@
 
 import { copy } from './copy.js';
 import { SECRET_PATTERN } from './crypto.js';
-import { start, button, infoScreen, loadingScreen } from './ui.js';
+import { el } from './dom.js';
+import { start, title, button, withIcon, infoScreen, loadingScreen } from './ui.js';
 import { openGroup } from './participant.js';
 import { openCreate, ORGANIZE } from './organizer.js';
+
+// Opened without a group link: what this is, and a way to create a group.
+// Creating is secondary: whoever lands here usually has a broken link.
+function landing() {
+  const { noLink } = copy;
+  return [
+    el('div', { class: 'hero' },
+      el('div', { class: 'hero-gift nudge', 'aria-hidden': 'true' }),
+      title(noLink.title),
+      el('p', {}, noLink.body)),
+    el('ul', { class: 'card steps' }, noLink.steps.map(({ icon, text }) => withIcon(icon, text, { tag: 'li' }))),
+    button(noLink.create, () => { location.hash = 'crear'; }, { variant: 'secondary' }),
+  ];
+}
 
 async function route() {
   const fragment = location.hash.slice(1);
   try {
-    if (fragment === '') {
-      return start(() => infoScreen(copy.noLink,
-        button(copy.noLink.create, () => { location.hash = 'crear'; }, { variant: 'secondary' })));
-    }
+    if (fragment === '') return start(landing);
     if (fragment === 'crear') return openCreate();
     start(loadingScreen); // a group takes a request to load
     if (SECRET_PATTERN.test(fragment)) return await openGroup(fragment);
