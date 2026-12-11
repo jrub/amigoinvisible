@@ -453,8 +453,9 @@ fieldset {
   overflow-wrap: anywhere;
 }
 
+/* A soft line: it separates, it does not need to stand out. */
 .wishes li + li {
-  border-top: 0.06rem solid var(--muted);
+  border-top: 0.06rem solid color-mix(in srgb, var(--muted) 35%, transparent);
 }
 
 .wishes li:last-child {
