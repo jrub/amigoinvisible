@@ -21,7 +21,7 @@ function askSiteKey({ onSuccess, onCancel }) {
     el('p', {}, copy.siteKey.body),
     el('div', { class: 'field' }, el('label', { for: 'site-key' }, copy.siteKey.label), input),
     alert.node,
-    el('div', { class: 'stack' }, enter, button(copy.siteKey.cancel, () => close(onCancel), { variant: 'secondary' })),
+    el('div', {}, enter, button(copy.siteKey.cancel, () => close(onCancel), { variant: 'secondary' })),
   );
   const dialog = el('dialog', { 'aria-labelledby': 'site-key-title' }, form);
   form.firstElementChild.id = 'site-key-title';
@@ -220,7 +220,7 @@ function reviewScreen(state) {
         : copy.review.noCouples),
       el('dt', {}, copy.create.limits), el('dd', {}, copy.review.limitsValue(limits(state)))),
     alert.node,
-    el('div', { class: 'stack' }, create, button(copy.review.fix, () => history.back(), { variant: 'secondary' })),
+    el('div', {}, create, button(copy.review.fix, () => history.back(), { variant: 'secondary' })),
   ];
 }
 
@@ -256,7 +256,7 @@ async function createGroup(state, alert) {
 // share, with a button to copy it.
 function linkWithCopy(id, link, label) {
   const box = el('p', { id, class: 'link-box' }, link);
-  const status = el('p', { class: 'status', role: 'status' });
+  const status = el('p', { role: 'status' });
   const copyButton = button(label, async () => {
     if (await copyText(link)) {
       status.textContent = copy.created.copied;
@@ -277,14 +277,14 @@ function createdScreen(state, secret) {
     el('p', {}, copy.created.body),
     group.box,
     group.status,
-    el('div', { class: 'stack' },
+    el('div', {},
       group.copyButton,
       whatsappButton(copy.created.whatsapp, message)),
     el('h2', {}, copy.created.organizeTitle),
     el('p', {}, copy.created.organizeBody),
     organize.box,
     organize.status,
-    el('div', { class: 'stack' },
+    el('div', {},
       organize.copyButton,
       state.takePart && button(copy.created.goToGroup, () => { location.hash = secret; }, { variant: 'secondary' })),
   ];

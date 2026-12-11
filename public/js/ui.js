@@ -54,15 +54,44 @@ export function button(label, onClick, { variant = 'primary', type = 'button' } 
 
 export const backButton = () => button(copy.back, () => history.back(), { variant: 'back' });
 
-// role="alert" makes screen readers read the message as soon as it appears.
+// role="alert" makes screen readers read the message as soon as it appears,
+// so showing the same text again does nothing (it would be read again).
 export function alertBox() {
   const box = el('p', { class: 'alert', role: 'alert', hidden: true });
   return {
     node: box,
-    show(text) { box.textContent = text; box.hidden = false; },
+    show(text) {
+      if (!box.hidden && box.textContent === text) return;
+      box.textContent = text;
+      box.hidden = false;
+    },
     hide() { box.hidden = true; },
   };
 }
+
+// A section with a subtitle is always a card (see style.css).
+export const card = (heading, ...content) =>
+  el('section', { class: 'card' }, heading && el('h2', {}, heading), ...content);
+
+// An emoji before a text. The emoji is decoration: screen readers skip it.
+export const withIcon = (icon, text, { tag = 'p', className = '' } = {}) =>
+  el(tag, { class: `with-icon ${className}`.trim() }, el('span', { class: 'icon', 'aria-hidden': 'true' }, icon),
+    el('span', {}, text));
+
+// "Nothing here yet": muted, fading in.
+export const emptyState = (icon, text) => withIcon(icon, text, { className: 'empty appear' });
+
+// One dot per person, filled for those done. The text next to it says the
+// same in words, so screen readers skip the dots. goal marks a threshold.
+export function dots(done, total, goal = 0) {
+  return el('div', { class: 'dots', 'aria-hidden': 'true' },
+    Array.from({ length: total }, (_, i) => el('span', {
+      class: [i < done && 'done', i + 1 === goal && goal < total && 'goal'].filter(Boolean).join(' ') || null,
+    })));
+}
+
+export const tags = (items) => el('ul', { class: 'tags' },
+  items.map(({ text, variant }) => el('li', { class: variant ? `tag ${variant}` : 'tag' }, text)));
 
 // Disables a button while its action runs, showing a "working" label.
 export async function busy(node, label, action) {
@@ -83,7 +112,7 @@ export function modal(heading, content, actions) {
   const id = `modal-${++modals}`;
   const dialog = el('dialog', { 'aria-labelledby': id });
   const close = () => dialog.close();
-  dialog.append(el('h2', { id }, heading), ...[content].flat(), el('div', { class: 'stack' }, actions(close)));
+  dialog.append(el('h2', { id }, heading), ...[content].flat(), el('div', {}, actions(close)));
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();

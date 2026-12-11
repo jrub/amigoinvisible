@@ -15,7 +15,7 @@ async function route() {
   try {
     if (fragment === '') {
       return start(() => infoScreen(copy.noLink,
-        button(copy.noLink.create, () => { location.hash = 'crear'; }, { variant: 'quiet' })));
+        button(copy.noLink.create, () => { location.hash = 'crear'; }, { variant: 'secondary' })));
     }
     if (fragment === 'crear') return openCreate();
     start(loadingScreen); // a group takes a request to load
