@@ -7,22 +7,26 @@
 import { copy } from './copy.js';
 import { SECRET_PATTERN } from './crypto.js';
 import { el } from './dom.js';
-import { start, title, button, withIcon, infoScreen, loadingScreen } from './ui.js';
+import { start, title, button, card, withIcon, infoScreen, loadingScreen } from './ui.js';
 import { openGroup } from './participant.js';
 import { openCreate, ORGANIZE } from './organizer.js';
 
-// Opened without a group link: what this is, and a way to create a group.
-// Creating is secondary: whoever lands here usually has a broken link.
+// Opened without a group link. At the top, for whoever was invited (they
+// need their group's link); at the bottom of the screen, apart, how to
+// organize one. Creating is secondary: whoever lands here usually has a
+// broken link.
 function landing() {
   const { noLink } = copy;
-  return [
+  return el('div', { class: 'landing' },
     el('div', { class: 'hero' },
       el('div', { class: 'hero-gift nudge', 'aria-hidden': 'true' }),
       title(noLink.title),
       el('p', {}, noLink.body)),
-    el('ul', { class: 'card steps' }, noLink.steps.map(({ icon, text }) => withIcon(icon, text, { tag: 'li' }))),
-    button(noLink.create, () => { location.hash = 'crear'; }, { variant: 'secondary' }),
-  ];
+    el('div', { class: 'landing-organize' },
+      card(noLink.organize,
+        el('ul', { class: 'steps' }, noLink.steps.map(({ icon, text }) => withIcon(icon, text, { tag: 'li' })))),
+      button(noLink.create, () => { location.hash = 'crear'; }, { variant: 'secondary' }),
+      el('p', { class: 'hint' }, noLink.needsKey)));
 }
 
 async function route() {

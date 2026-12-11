@@ -74,7 +74,9 @@ Three separate problems, three mechanisms:
 
 ## Screens (all copy is a draft, agreed before its commit)
 
-Without a link: a big gift, three lines on how it works, and "Crear un grupo" as a secondary button (whoever lands here usually has a broken link).
+Without a link: at the top, a big gift and "¿Te han invitado a un amigo invisible? Entra con el enlace de su grupo."; apart, at the bottom of the screen, "¿Quieres organizar uno?" with three lines on how it works, "Crear un grupo" as a secondary button (whoever lands here usually has a broken link) and "Necesitarás la clave de este sitio."
+
+Words, the same everywhere: **amigo invisible** is the game; each one is a **grupo**, with its **enlace del grupo** and the organizer's **enlace para organizar**; WhatsApp's is the **chat**.
 
 Participant:
 1. **¿Quién eres?** One big button per name; names already taken are greyed out. Above them: "Cada uno con su propio móvil: si entras por otra persona, luego no podrá entrar desde el suyo."
