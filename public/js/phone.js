@@ -4,6 +4,7 @@
 
 const PASSES = 'amigoinvisible.passes';
 const SITE_KEY = 'amigoinvisible.siteKey';
+const REVEALED = 'amigoinvisible.revealed';
 const draftKey = (groupId) => `amigoinvisible.draft.${groupId}`;
 
 // Storage can be unavailable (private browsing, blocked by settings).
@@ -39,6 +40,14 @@ export const phone = {
   draft: (groupId) => read(localStorage, draftKey(groupId), {}),
   saveDraft: (groupId, draft) => write(localStorage, draftKey(groupId), draft),
   clearDraft: (groupId) => write(localStorage, draftKey(groupId), null),
+
+  // Who has already seen whom they give to, per group, so the button can
+  // say "¿Recuerdas…?" the next times. Kept with the person, in case the
+  // phone is later used by someone else in the group (after an unlock).
+  revealed: (groupId, person) => read(localStorage, REVEALED, {})[groupId] === person,
+  saveRevealed(groupId, person) {
+    write(localStorage, REVEALED, { ...read(localStorage, REVEALED, {}), [groupId]: person });
+  },
 
   siteKey: () => read(sessionStorage, SITE_KEY, null),
   saveSiteKey: (key) => write(sessionStorage, SITE_KEY, key),

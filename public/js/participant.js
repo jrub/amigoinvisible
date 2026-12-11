@@ -251,7 +251,7 @@ async function sendAnswer(group, budget, wishes, alert) {
 function gifteeSections(view) {
   const { giftee, gifteeWishes } = view.me;
   let wishes;
-  if (gifteeWishes === null) wishes = card(null, emptyState('⏳', copy.home.noWishes(giftee.name)));
+  if (gifteeWishes === null) wishes = card(copy.home.wishesOf(giftee.name), emptyState('⏳', copy.home.noWishes));
   else if (gifteeWishes === 'unreadable') wishes = card(null, el('p', {}, copy.home.unreadable));
   else wishes = card(copy.home.wishesOf(giftee.name), wishList(gifteeWishes, giftee.name));
   wishes.classList.add('appear');
@@ -296,12 +296,15 @@ function ownWishesSection(group, view) {
 }
 
 // Whom you give to comes first, in the green card, with a button that nudges
-// until it is tapped. Organizar sits in the top corner, for the organizer only.
+// until it is tapped. Later visits ask "¿Recuerdas…?" (confetti included).
+// Organizar sits in the top corner, for the organizer only.
 function home(group, view) {
   const { me } = view;
+  const seen = phone.revealed(group.id, me.person);
   const reveal = el('section', { class: 'card feature' },
     el('p', { class: 'big-icon', 'aria-hidden': 'true' }, '🎁'),
-    button(copy.home.reveal, () => {
+    button(seen ? copy.home.revealAgain : copy.home.reveal, () => {
+      phone.saveRevealed(group.id, me.person);
       const sections = gifteeSections(view);
       reveal.replaceWith(...sections);
       sections[0].focus();

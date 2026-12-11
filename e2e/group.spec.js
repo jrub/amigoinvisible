@@ -121,6 +121,18 @@ test('the range is hidden until you enter your own budget, then shows its basis'
     await expect(second.getByText(/€$/)).toHaveCount(0);
   });
 
+test('after the first time, the button asks whether you remember', async ({ browser, request }, testInfo) => {
+  const secret = await createGroup(request, { people: FAMILY });
+  const phone = await newPhone(browser, testInfo);
+  await claim(phone, secret, 'Ana');
+  await answer(phone);
+  const name = await giftee(phone);
+  await expect(phone.getByText('Todavía no lo ha dicho. Cuando lo diga, aparecerá aquí.', { exact: false })).toBeVisible();
+  await phone.reload();
+  await phone.getByRole('button', { name: '¿Recuerdas a quién le regalas? 🤫' }).click();
+  await expect(phone.locator('.giftee')).toHaveText(name);
+});
+
 test('budgets accept whole euros only', async ({ browser, request }, testInfo) => {
   const secret = await createGroup(request, { people: FAMILY });
   const phone = await newPhone(browser, testInfo);

@@ -63,6 +63,6 @@ export async function enterSiteKey(page) {
 }
 
 export async function giftee(page) {
-  await page.getByRole('button', { name: 'Ver a quién le regalas' }).click();
+  await page.getByRole('button', { name: /a quién le regalas/ }).click();
   return (await page.locator('.giftee').textContent()).trim();
 }

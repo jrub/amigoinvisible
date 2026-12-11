@@ -87,7 +87,7 @@ Participant:
    - If the minimum is higher than the maximum, a message asks to fix it.
 4. **Deseos.** Deseo 1 (required), Deseo 2, "Añadir otro deseo" up to 5. The boxes grow as you write. A link pasted inside a wish becomes tappable; tapping it first asks "¿Abrir este enlace?", naming the site and who wrote it.
 5. **Inicio** (also what you see when you come back):
-   - a green card with "Ver a quién le regalas", which nudges now and then until tapped; then the name, large on the green card, with a burst of confetti, and their wishes below (or "⏳ … todavía no ha compartido sus deseos");
+   - a green card with "Ver a quién le regalas" ("¿Recuerdas a quién le regalas? 🤫" once this phone has seen it), which nudges now and then until tapped; then the name, large on the green card, with a burst of confetti, and their wishes below (or "⏳ Todavía no lo ha dicho… Vuelve a abrir el enlace del grupo más tarde.");
    - the range: until 3 people have answered, two placeholders ("De ? a ? €"); then the amounts; below, a sentence with how many have answered;
    - "Tus deseos", with a small "Cambiar" button;
    - "Organizar", for the organizer only, as a small button in the top corner.
