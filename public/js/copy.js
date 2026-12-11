@@ -14,6 +14,11 @@ export const copy = {
   noLink: {
     title: 'Amigo invisible',
     body: 'Para entrar necesitas el enlace que te han enviado.',
+    steps: [
+      { icon: '🎁', text: 'Quien organiza crea el grupo y manda un enlace por WhatsApp.' },
+      { icon: '📱', text: 'Cada uno entra con su móvil y dice qué le gustaría.' },
+      { icon: '🤫', text: 'Cada uno ve solo a quién le regala.' },
+    ],
     create: 'Crear un grupo',
   },
   brokenLink: {
