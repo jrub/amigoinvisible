@@ -6,7 +6,7 @@ import { phone } from './phone.js';
 import { deriveGroupKeys, encryptText, decryptText } from './crypto.js';
 import {
   start, go, title, button, backButton, alertBox, busy, infoScreen, offlineScreen, wishList, modal,
-  card, withIcon, emptyState, dots,
+  card, withIcon, emptyState,
 } from './ui.js';
 import { confetti } from './confetti.js';
 import { openOrganizer } from './organizer.js';
@@ -15,7 +15,6 @@ import { sameName } from './text.js';
 const MAX_WISHES = 5;
 const MIN_WISH_FIELDS = 2;
 const MAX_WISH_LENGTH = 350;
-const MIN_ANSWERS = 3; // the server shows the range from this many answers (budget.js)
 
 export async function openGroup(secret, { organize = false } = {}) {
   const group = { secret, ...(await deriveGroupKeys(secret)) };
@@ -265,7 +264,7 @@ function gifteeSections(view) {
 
 // Three states: too few answers (no amounts, the server withholds them, so
 // two placeholders hold their place), provisional (burgundy) and final once
-// everyone has answered (green).
+// everyone has answered (green). The sentence below says how many answered.
 function rangeSection({ range }) {
   const { answered, total } = range;
   if (range.min === undefined) {
@@ -273,13 +272,11 @@ function rangeSection({ range }) {
     return card(copy.home.range,
       el('p', { class: 'range unknown', 'aria-hidden': 'true' },
         from, el('span', { class: 'slot' }, '?'), to, el('span', { class: 'slot' }, '?'), euros),
-      dots(answered, total, MIN_ANSWERS),
       el('p', {}, copy.home.tooFew(answered, total)));
   }
   const final = answered === total;
   return card(copy.home.range,
     el('p', { class: final ? 'range' : 'range provisional' }, copy.home.rangeValue(range.min, range.max)),
-    !final && dots(answered, total),
     el('p', {}, final ? copy.home.complete : copy.home.partial(answered, total)));
 }
 

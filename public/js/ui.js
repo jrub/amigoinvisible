@@ -99,11 +99,11 @@ export const withIcon = (icon, text, { tag = 'p', className = '' } = {}) =>
 export const emptyState = (icon, text) => withIcon(icon, text, { className: 'empty appear' });
 
 // One dot per person, filled for those done. The text next to it says the
-// same in words, so screen readers skip the dots. goal marks a threshold.
-export function dots(done, total, goal = 0) {
+// same in words, so screen readers skip the dots.
+export function dots(done, total) {
   return el('div', { class: 'dots', 'aria-hidden': 'true' },
     Array.from({ length: total }, (_, i) => el('span', {
-      class: [i < done && 'done', i + 1 === goal && goal < total && 'goal'].filter(Boolean).join(' ') || null,
+      class: i < done ? 'done' : null,
     })));
 }
 
