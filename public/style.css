@@ -48,6 +48,12 @@
   box-sizing: border-box;
 }
 
+/* Hidden means hidden: without this, any class that sets display (such as
+   .button) would show an element the code has hidden. */
+[hidden] {
+  display: none !important;
+}
+
 html {
   font-size: 125%; /* 20px by default; grows with the phone's text size */
   -webkit-text-size-adjust: 100%;
