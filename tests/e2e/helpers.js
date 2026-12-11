@@ -1,6 +1,6 @@
 // Helpers to simulate a family: create groups and give each person a phone.
 import { expect } from '@playwright/test';
-import { newSecret, deriveGroupKeys } from '../public/js/crypto.js';
+import { newSecret, deriveGroupKeys } from '../../public/js/crypto.js';
 
 export const SITE_KEY = process.env.CREATE_KEY ?? 'local-test-key';
 

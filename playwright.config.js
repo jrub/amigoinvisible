@@ -6,7 +6,7 @@ import { defineConfig, devices } from '@playwright/test';
 const remote = Boolean(process.env.BASE_URL);
 
 export default defineConfig({
-  testDir: 'e2e',
+  testDir: 'tests/e2e',
   timeout: 60_000,
   use: { baseURL: process.env.BASE_URL ?? 'http://localhost:8787' },
   projects: [
@@ -14,7 +14,7 @@ export default defineConfig({
     { name: 'iphone', use: { ...devices['iPhone 14'] } },
   ],
   webServer: remote ? undefined : {
-    command: 'node e2e/server.mjs',
+    command: 'node tests/e2e/server.mjs',
     url: 'http://localhost:8787',
     reuseExistingServer: true,
   },

@@ -233,7 +233,7 @@ netlify/functions/
   lib/store.js       Netlify Blobs adapter and in-memory store for tests
 
 tests/               unit and API tests (node --test)
-e2e/                 end-to-end tests, helpers and the local test server (server.mjs)
+tests/e2e/           end-to-end tests, helpers and the local test server (server.mjs)
 ```
 
 ## Implementation

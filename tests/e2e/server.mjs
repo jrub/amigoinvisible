@@ -3,11 +3,11 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { createApi } from '../netlify/functions/lib/handler.js';
-import { memoryStore } from '../netlify/functions/lib/store.js';
+import { createApi } from '../../netlify/functions/lib/handler.js';
+import { memoryStore } from '../../netlify/functions/lib/store.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
-const ROOT = new URL('../public/', import.meta.url).pathname;
+const ROOT = new URL('../../public/', import.meta.url).pathname;
 const api = createApi({ store: memoryStore(), siteKey: process.env.CREATE_KEY ?? 'local-test-key' });
 
 // Keep in sync with netlify.toml.
